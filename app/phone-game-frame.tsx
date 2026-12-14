@@ -90,7 +90,7 @@ function firstDepartureBubble(guide: FirstDepartureGuide) {
         id="first-departure-guide"
         role="status"
       >
-        行き先を選んだら
+        行き先が決まったよ
         <br />
         <b>「出発」で冒険開始！</b>
       </div>

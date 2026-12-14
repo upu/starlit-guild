@@ -12,15 +12,16 @@ export function QuestProgressionSetting({
   disabled: boolean;
   compact?: boolean;
 }) {
+  const label = compact ? "クリア後、自動で次へ" : "自動で次へ";
   return (
     <div className="quest-progression-setting">
       <label className="switch-row">
-        <span>Auto-Next</span>
+        <span>{label}</span>
         <Switch
           checked={checked}
           onCheckedChange={onChange}
           disabled={disabled}
-          aria-label="Auto-Next"
+          aria-label={label}
         />
       </label>
       {!compact && <small>クリア後、次のステージへ自動で出発します。</small>}
