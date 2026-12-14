@@ -1,3 +1,4 @@
+import { roadCamera, wideRoad } from "@/lib/road-camera";
 import { paintPuppetStrings } from "./road-puppet-strings";
 import type { RoadFigure as Figure } from "./road-figure";
 import { roadHeroOpacity } from "@/lib/road-injury-pose";
@@ -37,7 +38,12 @@ import { ROAD_DESTINATION } from "./road-art";
 import { adventureHeroAsset } from "@/lib/adventure-hero-art";
 import { enemyArrived, enemyPresent, sceneEnemyHeight } from "./road-enemy-appearance";
 
+function showHealth(hero: Traveller, state: RoadBattle) {
+  return hero.hp < hero.maxHp || state.enemies.some((enemy) => enemy.hp > 0);
+}
+
 export class RoadPainter {
+  camera = wideRoad;
   private waterway: RoadWaterway;
   private handheld: RoadHandheldProps;
   private nightLights: RoadNightLights;
@@ -189,7 +195,8 @@ export class RoadPainter {
       .setPosition(x, y - size);
     figure.bar.setDepth(roadFigureDepth(hero.lane, this.scene.scale, this.look) + 0.01);
     if (luggage) this.handheld.paint(hero, luggage, carryFrame, state, this.scene.scale, this.look);
-    this.health(x, y + 4, size, hero.hp / hero.maxHp, false, figure.bar);
+    if (showHealth(hero, state))
+      this.health(x, y + 4, size, hero.hp / hero.maxHp, false, figure.bar);
   }
 
   private paintEnemy(state: RoadBattle, enemy: RoadEnemy, reduced: boolean) {
@@ -247,7 +254,7 @@ export class RoadPainter {
     });
     this.seedlingWheels.paint(state, look, x, y, size, this.gathering.visible, reduced);
     this.paintMossGlow(x, y, size, this.gathering.visible && !!look.night && cargo);
-    this.workCaption.paint(state, look, x, y + captionOffset, this.workAvoidRects());
+    this.workCaption.paint(state, look, x, y + captionOffset, this.workAvoidRects(), this.camera);
     // This courtyard has no fixed work object: the carrier and delivered items
     if (state.townParcelHandoff || hideFixedWorkProgress(look)) return;
     const progress = roadWorkProgressLayout(
@@ -305,7 +312,20 @@ export class RoadPainter {
     this.bars.fillStyle(0xefcf89).fillRoundedRect(x - width / 2, y, width * progress, 4, 2);
   }
 
+  private frameRoad(state: RoadBattle, look: RoadLook) {
+    this.camera = roadCamera(this.scene.scale, state, look.background);
+    const { zoom, x, y } = this.camera;
+    const { width, height } = this.scene.scale;
+    const camera = this.scene.cameras.main;
+    camera
+      .setZoom((camera.width / width) * zoom, (camera.height / height) * zoom)
+      .setScroll(
+        (width / 2 - x) / zoom - camera.width / 2,
+        (height / 2 - y) / zoom - camera.height / 2,
+      );
+  }
   paint(state: RoadBattle, reduced: boolean, look: RoadLook) {
+    this.frameRoad(state, look);
     this.waterway.paint(state, look, reduced);
     this.handheld.begin();
     this.journeyCart.paint(state, reduced, look);

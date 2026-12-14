@@ -1,3 +1,4 @@
+import { setRoadTexture, paintSurround } from "./road-feather";
 import type Phaser from "phaser";
 import { waterwayLayout } from "@/lib/road-waterway-layout";
 import { fixedRoadLayout } from "@/lib/road-fixed-layout";
@@ -175,7 +176,7 @@ export class RoadScenery {
     const background = portraitBridge?.asset ?? defaultBackground(look, width, height);
     // This ground is already painted under night light; avoid tinting it twice.
     const tint = backdropTint(background, look?.night);
-    this.backdrop.setTexture(background).setTint(tint);
+
     this.surround.setTexture(background).setTint(tint);
     this.shade.setAlpha(look?.backgroundShade ?? 0.36);
     const key = `${String(width)}:${String(height)}`;
@@ -183,13 +184,10 @@ export class RoadScenery {
       this.sizeKey = key;
       this.shade.clear().fillStyle(0x132f25, 1).fillRect(0, 0, width, height);
     }
-    const source = this.backdrop.texture.getSourceImage() as HTMLImageElement;
-    const scale = Math.max(width / source.width, height / source.height);
-    this.surround
-      .setDisplaySize(source.width * scale, source.height * scale)
-      .setPosition(width / 2, height / 2);
+    const source = this.surround.texture.getSourceImage() as HTMLImageElement;
     const scrolling = isScrollingStorybookRoad(background);
     const camera = reduced ? 0 : state.distance;
+    paintSurround(this.surround, this.scene.scale, source, scrolling ? camera : 0);
     const view = sceneryView(
       {
         width,
@@ -204,12 +202,13 @@ export class RoadScenery {
       look,
     );
     const backdropView = portraitBridge ?? view;
+    setRoadTexture(this.scene, this.backdrop, this.repeat, background, backdropView.height);
     this.backdrop
+      .setTint(tint)
       .setDisplaySize(backdropView.width, backdropView.height)
       .setPosition(backdropView.x, backdropView.y);
     this.repeat
       .setVisible(scrolling)
-      .setTexture(background)
       .setTint(tint)
       .setDisplaySize(view.width, view.height)
       .setPosition(view.x + view.width, view.y);
