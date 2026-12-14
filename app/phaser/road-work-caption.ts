@@ -1,3 +1,4 @@
+import { wideRoad } from "../../lib/road-camera.ts";
 import type Phaser from "phaser";
 import type { RoadLook } from "@/lib/chapter-road-presentation";
 import type { RoadBattle } from "@/lib/road-view";
@@ -33,6 +34,7 @@ export class RoadWorkCaption {
     x: number,
     objectBottom: number,
     bodies: RoadRect[] = [],
+    camera = wideRoad,
   ) {
     const text = look.work?.label ?? "";
     const visible = !!state.gathering && !!text && (look.workers.length > 0 || !!look.packing);
@@ -44,6 +46,16 @@ export class RoadWorkCaption {
       this.bounds = undefined;
       this.measureKey = "";
       return;
+    }
+    if (camera.zoom !== 1) {
+      x = x * camera.zoom + camera.x;
+      objectBottom = objectBottom * camera.zoom + camera.y;
+      bodies = bodies.map((rect) => ({
+        x: rect.x * camera.zoom + camera.x,
+        y: rect.y * camera.zoom + camera.y,
+        width: rect.width * camera.zoom,
+        height: rect.height * camera.zoom,
+      }));
     }
     this.element.style.left = `${String(x)}px`;
     this.element.style.top = `${String(objectBottom + 12)}px`;

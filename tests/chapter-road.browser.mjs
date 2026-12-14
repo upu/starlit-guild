@@ -255,7 +255,9 @@ try {
       assert.ok((await page.locator(".journey-banter").innerText()).includes("カボチャ頭の少女"));
     }
     assert.ok(await page.locator(".map-journey progress").count());
-    for (const [width, height] of ["forest", "touch", "night-cargo"].includes(name)
+    for (const [width, height] of ["forest", "touch", "night-cargo", "cargo", "puppets"].includes(
+      name,
+    )
       ? [
           [1280, 960],
           [390, 844],
@@ -334,20 +336,25 @@ try {
           progressTop: progress.top - map.top,
           progressBottom: progress.bottom,
           activityBottom: activity.bottom,
+          chatLeft: chat.getBoundingClientRect().left,
+          mapRight: map.right,
           chatTop: chat.getBoundingClientRect().top,
         };
       });
-      const rows = width < 760 || (name === "touch" && height <= 500) ? 3 : 5;
+      const sideChat = width > height && height <= 500;
+      const rows = height <= 650 ? 2 : width < 760 ? 3 : 5;
       assert.equal(geometry.rows, rows);
-      assert.ok(Math.abs(geometry.chatHeight - (rows * 42 + 7)) <= 1);
+      if (sideChat) {
+        assert.ok(geometry.chatLeft >= geometry.mapRight && geometry.chatTop >= 56);
+      } else assert.ok(Math.abs(geometry.chatHeight - (rows * 42 + 7)) <= 1);
       assert.ok(geometry.progressTop < 180);
       assert.ok(geometry.progressBottom > geometry.activityBottom);
-      assert.ok(geometry.progressBottom < geometry.chatTop);
+      assert.ok(sideChat || geometry.progressBottom < geometry.chatTop);
       if (name === "night-cargo") {
         assert.ok(
           (await page.locator(".map-heading").innerText()).includes("石を載せた荷車を橋へ運ぶ"),
         );
-        assert.ok(geometry.activityBottom < geometry.chatTop);
+        assert.ok(sideChat || geometry.activityBottom < geometry.chatTop);
         assert.ok(roadAssets.has("/storybook-study/garden-handcart-v2.webp"));
         assert.ok(roadAssets.has("/storybook-study/covered-stone-v1.webp"));
       }
@@ -357,6 +364,7 @@ try {
         const bounds = await caption.boundingBox();
         const map = await page.locator(".adventure-map").boundingBox();
         assert.ok(bounds.y > map.y + map.height * 0.6, `${name}: below the work point`);
+        if (name === "cargo" && !sideChat) assert.ok(bounds.y + bounds.height <= geometry.chatTop);
         assert.ok(bounds.x >= map.x && bounds.x + bounds.width <= map.x + map.width);
         assert.equal(await caption.evaluate((el) => getComputedStyle(el).pointerEvents), "none");
         assert.ok(

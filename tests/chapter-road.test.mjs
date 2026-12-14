@@ -12,6 +12,8 @@ import {
 } from "../lib/chapter-road-presentation.ts";
 import { roadActionKind, roadHasEnemies } from "../lib/chapter-road.ts";
 import { travellerLane } from "../lib/road-view.ts";
+import { roadCamera, roadPoint, wideRoad } from "../lib/road-camera.ts";
+import { STORYBOOK_FOREST } from "../lib/road-scrolling-background.ts";
 import { roadY, roadBackdrop } from "../lib/road-layout.ts";
 
 function start(index, level = 30) {
@@ -280,5 +282,30 @@ test("the ground stays compact and portrait backgrounds keep the wider camera sc
       if (height > width)
         assert.ok(box.width < width * 1.5, "portrait does not zoom the buildings in");
     }
+  }
+});
+
+test("portrait travel keeps each tap on its walker and releases the camera for combat", () => {
+  const data = { ...input(start(0)), storybookHeroes: true };
+  for (const [width, height] of [
+    [390, 844],
+    [320, 568],
+  ]) {
+    const view = { width, height };
+    const { battle } = chapterRoadFrame(data, false, 1400, view);
+    const camera = roadCamera(view, battle, STORYBOOK_FOREST);
+    assert.equal(camera.zoom, 1.4);
+    for (const hero of battle.heroes) {
+      const x = chapterRoadX(hero.x, battle.distance, width, battle.stage) * camera.zoom + camera.x;
+      const y = (roadY(hero.lane, height, width) - width * 0.07) * camera.zoom + camera.y;
+      assert.ok(x > 0 && x < width);
+      assert.equal(
+        chapterRoadHit(data, roadPoint(camera, { x, y }), width, height, battle),
+        "heal:" + hero.id,
+      );
+    }
+    assert.equal(roadCamera(view, { ...battle, enemies: [{ hp: 1 }] }, STORYBOOK_FOREST), wideRoad);
+    assert.equal(roadCamera({ width: height, height: width }, battle, STORYBOOK_FOREST), wideRoad);
+    assert.equal(roadCamera(view, battle, "fixed"), wideRoad);
   }
 });

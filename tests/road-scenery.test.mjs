@@ -1,3 +1,4 @@
+import { paintSurround } from "../app/phaser/road-feather.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { compileSourceModule, evaluateSourceModule } from "./helpers/source-module.mjs";
@@ -41,6 +42,13 @@ const { RoadScenery } = evaluateSourceModule(
     "@/lib/road-moss-beds": mossBeds,
     "@/lib/road-berne-restoration": restoration,
     "@/lib/road-restoration-layout": restorationLayout,
+    "./road-feather": {
+      paintSurround,
+      setRoadTexture(_, backdrop, repeat, key) {
+        backdrop.setTexture(key);
+        repeat.setTexture(key);
+      },
+    },
     "./road-town-landmarks": townLandmarks,
   },
 );

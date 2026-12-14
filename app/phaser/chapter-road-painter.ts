@@ -1,3 +1,4 @@
+import { roadPoint } from "@/lib/road-camera";
 import type Phaser from "phaser";
 import { waterwayBackgrounds } from "@/lib/road-waterway-layout";
 import { waterwayActionAssets } from "@/lib/road-waterway-contacts";
@@ -229,6 +230,7 @@ export class ChapterRoadPainter {
       this.runtime.paused ||
       this.loading ||
       this.failed ||
+      !this.painter ||
       pointer.button !== 0 ||
       pointer.getDistance() > 14
     )
@@ -236,7 +238,7 @@ export class ChapterRoadPainter {
     const input = this.bridge.read();
     const intent = chapterRoadHit(
       input,
-      pointer,
+      roadPoint(this.painter.camera, pointer),
       this.scene.scale.width,
       this.scene.scale.height,
       this.drawn?.battle,

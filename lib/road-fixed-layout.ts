@@ -10,7 +10,8 @@ export function fixedRoadLayout(width: number, height: number) {
     y:
       height > width
         ? Math.max(0, height * 0.62 - 635 * sourceScale)
-        : Math.min(0, height * 0.7 - 635 * sourceScale),
+        : // Leave space for the front row's HP bars at source y=810 on short displays.
+          Math.min(0, height * 0.7 - 635 * sourceScale, height - 810 * sourceScale - 16),
   };
   const project = (x: number, y: number) => ({
     x: backdrop.x + x * sourceScale,

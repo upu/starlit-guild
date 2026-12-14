@@ -11,6 +11,11 @@ import { blockadeSceneFoot } from "../lib/road-blockade-path.ts";
 import { fixedRoadLayout } from "../lib/road-fixed-layout.ts";
 import { storybookAdventureInput } from "../lib/storybook/adventure.ts";
 
+test("the front row has room for its gauges on short landscape screens", () => {
+  const { project } = fixedRoadLayout(614, 278);
+  assert.ok(project(760, 810).y + 14 < 278);
+});
+
 test("workshop default preserves comparison overrides and the cold completed group", () => {
   const state = testState(1000, 37, 18, 10000);
   const input = {
