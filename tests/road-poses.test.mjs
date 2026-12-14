@@ -349,3 +349,23 @@ for (const id of adventureHeroIds) {
       assert.notDeepEqual(frames[first], frames[first + 1]);
   });
 }
+
+test("road art follows destination selection and the current party", () => {
+  const pair = ["aria", "leon"];
+  const waiting = paintedPoses.storybookRoadAssets(pair, "village-trade", true);
+  assert.equal(waiting.length, 4);
+  for (const id of pair) {
+    assert.ok(waiting.includes(`/storybook-study/${id}-walk-v1.webp`));
+    assert.ok(waiting.includes(`/storybook-study/${id}-conversation-v1.webp`));
+  }
+  const trade = paintedPoses.storybookRoadAssets(pair, "village-trade", false);
+  assert.ok(trade.includes(scrollingBackground.STORYBOOK_WAREHOUSE));
+  assert.ok(trade.includes(wheels.tradeCartBodies[storybookWork.STORYBOOK_CART]));
+  assert.ok(!trade.some((path) => /town-shop|finn-|hill-tower/.test(path)));
+  const town = paintedPoses.storybookRoadAssets(pair, "town-deliveries", false);
+  assert.ok(town.includes(recipient.foundingRecipientTurn));
+  assert.ok(town.includes(townParcel.townParcelAsset));
+  const hill = paintedPoses.storybookRoadAssets([...pair, "mira"], "hilltop-picnic", false);
+  assert.ok(hill.includes(picnic.picnicAssets.bread));
+  assert.ok(!hill.includes(scrollingBackground.STORYBOOK_WAREHOUSE));
+});

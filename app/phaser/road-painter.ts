@@ -33,8 +33,7 @@ import { RoadEffects } from "./road-effects";
 import { RoadSpriteFilter } from "./road-sprite-filter";
 import { RoadWorkCaption } from "./road-work-caption";
 import { RoadEnemyLabels } from "./road-enemy-labels";
-import { registerAdventureHero } from "./road-poses";
-import { ROAD_HERB, ROAD_DESTINATION } from "./road-art";
+import { ROAD_DESTINATION } from "./road-art";
 import { adventureHeroAsset } from "@/lib/adventure-hero-art";
 import { enemyArrived, enemyPresent, sceneEnemyHeight } from "./road-enemy-appearance";
 
@@ -70,7 +69,7 @@ export class RoadPainter {
     this.spriteFilter = new RoadSpriteFilter(scene);
     this.enemyFigures = new RoadEnemyFigures(this.spriteFilter);
     this.background = new RoadScenery(scene);
-    this.gathering = scene.add.image(0, 0, ROAD_HERB).setDepth(16).setVisible(false);
+    this.gathering = scene.add.image(0, 0, "__DEFAULT").setDepth(16).setVisible(false);
     this.mossGlow = scene.add.graphics().setDepth(17.8);
     this.workCaption = new RoadWorkCaption(scene);
     this.effects = new RoadEffects(scene);
@@ -78,28 +77,8 @@ export class RoadPainter {
     this.sceneFade = scene.add.graphics().setDepth(200);
     this.bars = scene.add.graphics().setDepth(30);
     this.destination = scene.add.image(0, 0, ROAD_DESTINATION).setOrigin(0.5, 1).setDepth(5);
-    for (const id of ["aria", "leon", "mira", "finn"] as const) registerAdventureHero(scene, id);
-    registerRoadWorkArt(scene);
+    registerRoadWorkArt(scene, ROAD_DESTINATION);
     this.destination.setFrame("marker");
-    const atlas = scene.textures.get("/sprites.png");
-    const source = atlas.getSourceImage() as HTMLImageElement;
-    atlas.add(
-      "slime",
-      0,
-      0,
-      Math.round((source.height * 2) / 3),
-      Math.floor(source.width / 4),
-      Math.floor(source.height / 3),
-    );
-    for (let i = 0; i < 12; i++)
-      atlas.add(
-        String(i),
-        0,
-        Math.round(((i % 4) * source.width) / 4),
-        Math.round((Math.floor(i / 4) * source.height) / 3),
-        Math.floor(source.width / 4),
-        Math.floor(source.height / 3),
-      );
   }
 
   private makeFigure(asset: string, frame: string, name: string): Figure {
@@ -217,7 +196,7 @@ export class RoadPainter {
     if (!enemyArrived(enemy, state.time, reduced)) return;
     let figure = this.enemies.get(enemy.id);
     if (!figure) {
-      figure = this.makeFigure("/sprites.png", "slime", "");
+      figure = this.makeFigure("__DEFAULT", "__BASE", "");
       this.enemies.set(enemy.id, figure);
     }
     const size = sceneEnemyHeight(
@@ -259,6 +238,7 @@ export class RoadPainter {
       y = roadY(lane, this.scene.scale.height, this.scene.scale.width);
     const appearance = roadGatheringAppearance(state, look, this.scene.scale, cargo);
     const { size } = appearance;
+    if (this.gathering.visible) registerRoadWorkArt(this.scene, appearance.asset);
     const captionOffset = paintGroundWorkImage(this.gathering, look, point, this.scene.scale, {
       ...appearance,
       x,

@@ -163,6 +163,7 @@ type MapProps = {
   onAction: (a: Action) => void;
   ready: boolean;
   startQuest: string;
+  awaitingDestination?: boolean;
   paused?: boolean;
   restoration?: ReturnType<typeof useRestorationHandoff>;
   nightBridgeStudy?: boolean;
@@ -180,6 +181,7 @@ function mapInput(p: MapProps): AdventureInput {
     now: p.now,
     ready: p.ready,
     startQuest: p.startQuest,
+    awaitingDestination: p.awaitingDestination,
     paused: !!p.paused,
     mossBedsDialogue: p.mossBedsDialogue,
     recordsDialogue: p.recordsDialogue,

@@ -45,11 +45,6 @@ const battleAsset = (id: string) =>
 const earthworkAsset = (id: string) =>
   `/storybook-study/${id === "finn" ? "finn-earthwork-balanced-v2" : `${id}-earthwork-v1`}.webp`;
 
-export const storybookRoadAssets = storybookRoadHeroIds.flatMap((id) => [
-  asset(id, false),
-  asset(id, true),
-  battleAsset(id),
-]);
 const workAssets: Record<string, string> = {
   "leon:pull": "/storybook-study/leon-pull-v1.webp",
   "aria:push": "/storybook-study/aria-push-v3.webp",
@@ -59,63 +54,90 @@ const workAssets: Record<string, string> = {
   "aria:forage": "/storybook-study/aria-forage-v1.webp",
   "leon:forage": "/storybook-study/leon-forage-v1.webp",
 };
-storybookRoadAssets.push(...Object.values(workAssets));
-storybookRoadAssets.push(STORYBOOK_PARCEL);
-storybookRoadAssets.push(townParcelAsset);
-storybookRoadAssets.push(foundingRecipient, foundingRecipientTurn, foundingRecipientWalk);
-storybookRoadAssets.push(
+
+const townAssets = [
+  townParcelAsset,
+  foundingRecipient,
+  foundingRecipientWalk,
+  foundingRecipientTurn,
+  STORYBOOK_WAREHOUSE,
+  "/storybook-study/town-shop-landmark-v1.webp",
+  "/storybook-study/shipping-record-v1.webp",
   ...["aria", "leon"].flatMap((id) => [
     `/storybook-study/${id}-carry-v1.webp`,
     `/storybook-study/${id}-paper-walk-${id === "aria" ? "v1" : "v2"}.webp`,
   ]),
-);
-storybookRoadAssets.push(STORYBOOK_CART);
-storybookRoadAssets.push(STORYBOOK_MEDICAL_CART);
-storybookRoadAssets.push(STORYBOOK_SEEDLING_CART);
-storybookRoadAssets.push(tradeWheelAsset, ...Object.values(tradeCartBodies));
-storybookRoadAssets.push(foundingCartBody);
-storybookRoadAssets.push(foundingPullAsset, foundingPullRestAsset);
-storybookRoadAssets.push(STORYBOOK_EARTHWORK);
-storybookRoadAssets.push(STORYBOOK_HERB, STORYBOOK_MOSS);
-storybookRoadAssets.push(...storybookRoadHeroIds.map(earthworkAsset));
-storybookRoadAssets.push(STORYBOOK_WAREHOUSE);
-storybookRoadAssets.push("/storybook-study/town-shop-landmark-v1.webp");
-storybookRoadAssets.push(STORYBOOK_HILL_TOWER);
-storybookRoadAssets.push(...Object.values(picnicAssets));
-storybookRoadAssets.push(
-  "/storybook-study/lico-notebook-walk-ponytail-v1.webp",
-  "/storybook-study/lico-transplant-care-v1.webp",
-  "/storybook-study/loading-basket-v1.webp",
-);
-storybookRoadAssets.push("/storybook-study/return-cart-v1.webp");
-storybookRoadAssets.push(
-  "/storybook-study/garden-handcart-v2.webp",
-  "/storybook-study/basket-v1.webp",
-  "/storybook-study/shipping-record-v1.webp",
-);
-storybookRoadAssets.push(
-  "/storybook-study/aria-night-handheld-v1.webp",
-  "/storybook-study/aria-forest-handheld-v1.webp",
-  "/storybook-study/aria-night-battle-v1.webp",
-  "/storybook-study/moss-jar-v1.webp",
-  "/storybook-study/night-lantern-v1.webp",
-);
-storybookRoadAssets.push(
-  "/storybook-study/handcart-raised-v1.webp",
-  "/storybook-study/homeward-worker-v1.webp",
-);
-storybookRoadAssets.push(
-  ...["leon", "mira"].map((id) => `/storybook-study/${id}-handheld-v1.webp`),
-);
-storybookRoadAssets.push("/storybook-study/finn-handheld-balanced-v2.webp");
-storybookRoadAssets.push("/storybook-study/leon-recover-offer-v1.webp");
-storybookRoadAssets.push("/storybook-study/finn-recover-offer-v1.webp");
-storybookRoadAssets.push(
-  "/storybook-study/homeward-bottles-v1.webp",
-  "/storybook-study/homeward-medicine-v1.webp",
-  "/storybook-study/workshop-landmark-v1.webp",
-  "/storybook-study/signpost-v1.webp",
-);
+];
+const nightBattle = "/storybook-study/aria-night-battle-v1.webp";
+const jar = "/storybook-study/moss-jar-v1.webp";
+const sign = "/storybook-study/signpost-v1.webp";
+const routeProps: Partial<Record<string, string[]>> = {
+  "village-trade": [STORYBOOK_WAREHOUSE],
+  "evening-trade-road": ["/storybook-study/return-cart-v1.webp"],
+  "town-deliveries": townAssets,
+  "tower-road": [STORYBOOK_HILL_TOWER],
+  "hilltop-picnic": [nightBattle, ...Object.values(picnicAssets)],
+  "forest-wetland": [jar, "/storybook-study/aria-forest-handheld-v1.webp"],
+  "moss-night-road": [jar, nightBattle, "/storybook-study/night-lantern-v1.webp"],
+  "medicine-road-home": [
+    "/storybook-study/handcart-raised-v1.webp",
+    "/storybook-study/homeward-worker-v1.webp",
+    "/storybook-study/homeward-bottles-v1.webp",
+    "/storybook-study/homeward-medicine-v1.webp",
+    "/storybook-study/workshop-landmark-v1.webp",
+  ],
+  "berne-road": ["/storybook-study/homeward-medicine-v1.webp"],
+  "brekka-arrival": [STORYBOOK_MEDICAL_CART, "/storybook-study/shipping-record-v1.webp"],
+  "moss-transplant": [
+    STORYBOOK_SEEDLING_CART,
+    "/storybook-study/lico-notebook-walk-ponytail-v1.webp",
+    "/storybook-study/lico-transplant-care-v1.webp",
+    "/storybook-study/loading-basket-v1.webp",
+  ],
+  "starlit-guild-founding": [
+    foundingRecipient,
+    foundingRecipientTurn,
+    foundingRecipientWalk,
+    foundingCartBody,
+    foundingPullAsset,
+    foundingPullRestAsset,
+    "/storybook-study/garden-handcart-v2.webp",
+    "/storybook-study/basket-v1.webp",
+    "/storybook-study/shipping-record-v1.webp",
+    "/storybook-study/leon-recover-offer-v1.webp",
+    "/storybook-study/finn-recover-offer-v1.webp",
+  ],
+};
+export function storybookRoadAssets(members: string[], quest: string, waiting: boolean) {
+  const basic = members.flatMap((id) => [asset(id, false), asset(id, true)]);
+  if (waiting) return basic;
+  return [
+    ...basic,
+    ...members.map(battleAsset),
+    ...members.map(earthworkAsset),
+    ...Object.entries(workAssets)
+      .filter(([key]) => members.includes(key.split(":")[0]))
+      .map(([, value]) => value),
+    ...members
+      .filter((id) => id !== "lico")
+      .map((id) =>
+        id === "aria"
+          ? "/storybook-study/aria-night-handheld-v1.webp"
+          : id === "finn"
+            ? "/storybook-study/finn-handheld-balanced-v2.webp"
+            : `/storybook-study/${id}-handheld-v1.webp`,
+      ),
+    STORYBOOK_PARCEL,
+    STORYBOOK_CART,
+    tradeWheelAsset,
+    ...Object.values(tradeCartBodies),
+    STORYBOOK_EARTHWORK,
+    STORYBOOK_HERB,
+    STORYBOOK_MOSS,
+    sign,
+    ...(routeProps[quest] ?? []),
+  ];
+}
 
 export function applyStorybookHandheldPose(
   image: Phaser.GameObjects.Image,

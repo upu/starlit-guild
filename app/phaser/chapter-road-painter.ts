@@ -34,17 +34,10 @@ import { lindeCourierAssets } from "@/lib/road-linde-couriers";
 import { foundingTurnAssets } from "@/lib/road-founding-carry-turn";
 import { berneHandheld, berneJourneyAssets } from "@/lib/road-berne-journey";
 import { RoadPainter } from "./road-painter";
-import { ROAD_BACKGROUND } from "./road-scenery";
-import {
-  ROAD_EFFECTS,
-  ROAD_HERB,
-  ROAD_CARGO,
-  ROAD_DESTINATION,
-  ROAD_WORKSITES,
-  ROAD_BERNE_WORKSITES,
-  ROAD_LEDGER_DESK,
-  ROAD_SIGNPOST,
-} from "./road-art";
+import { allQuests } from "@/lib/game";
+import { chapterTwoMischief } from "@/lib/chapter-two";
+import { enemyAppearance } from "./road-enemy-appearance";
+import { ROAD_EFFECTS, ROAD_HERB, ROAD_CARGO, ROAD_DESTINATION } from "./road-art";
 import { adventureHeroAsset } from "@/lib/adventure-hero-art";
 import { mossTrailAssets } from "@/lib/road-moss-trail";
 import { mossBedsAssets } from "@/lib/road-moss-beds";
@@ -58,6 +51,7 @@ import { foundingWarehouseBackground } from "@/lib/road-founding-arrival";
 import {
   adventureEnemyAsset,
   adventureMushroomProjectile,
+  ordinaryEnemyArt,
   storybookWolfAsset,
   storybookSlimeAsset,
 } from "@/lib/adventure-enemy-art";
@@ -66,13 +60,38 @@ import { TownActivityPublisher } from "./road-town-activity";
 import { RoadSiteCompletion } from "./road-site-completion";
 import { forestReturnPreload } from "@/lib/road-forest-return";
 
-export function chapterRoadAssets(input: ReturnType<AdventureBridge["read"]>) {
-  const { look } = chapterRoadFrame(input);
+function enemyAssets(quest: string, painted: boolean) {
+  if (quest === "lico-records") return [adventureEnemyAsset("lico-standing")];
+  if (quest === "merrill-seedlings")
+    return [
+      adventureEnemyAsset("merrill-standing"),
+      adventureEnemyAsset("merrill-song"),
+      adventureEnemyAsset("mushroom"),
+      adventureMushroomProjectile,
+    ];
+  if (chapterTwoMischief(quest))
+    return painted
+      ? Object.values(paintedPuppetAssets)
+      : (["pumpety", "puppet", "golem"] as const).map(adventureEnemyAsset);
+  const species = ordinaryEnemyArt(String(allQuests.find((q) => q.id === quest)?.enemy));
+  if (painted && species === "wolf") return [storybookWolfAsset];
+  if (painted && species === "slime") return [storybookSlimeAsset];
+  return [adventureEnemyAsset(species)];
+}
+function roadBackground(look: RoadLook, override?: string) {
+  return sceneBackgroundRequired(look) ? look.background : (override ?? look.background);
+}
+
+export function chapterRoadAssets(
+  input: ReturnType<AdventureBridge["read"]>,
+  { look, battle } = chapterRoadFrame(input),
+) {
+  const quest = look.quest ?? input.startQuest;
+  const waiting = !!input.awaitingDestination && !input.squad.run && quest === "village-trade";
+  const members = battle.heroes.map((hero) => hero.id);
   return [
     ...new Set([
-      "/sprites.png",
-      ROAD_BACKGROUND,
-      look.background,
+      roadBackground(look, input.backgroundOverride),
       ...forestReturnPreload(look),
       ...searchAssets(look),
       ...trailAssets(look),
@@ -86,38 +105,19 @@ export function chapterRoadAssets(input: ReturnType<AdventureBridge["read"]>) {
             WATERWAY_BRANCHES,
           ]
         : []),
-      ...(input.backgroundOverride ? [input.backgroundOverride] : []),
-      ...(input.storybookHeroes ? storybookRoadAssets : []),
-      ...(input.storybookHeroes
-        ? [
-            storybookWolfAsset,
-            storybookSlimeAsset,
-            STORYBOOK_EFFECTS,
-            ...Object.values(paintedPuppetAssets),
-          ]
-        : []),
+      ...(input.storybookHeroes ? storybookRoadAssets(members, quest, waiting) : []),
+      ...(input.storybookHeroes && !waiting ? [STORYBOOK_EFFECTS] : []),
       ROAD_EFFECTS,
-      ROAD_HERB,
-      ROAD_CARGO,
-      ...(["slime", "wolf", "dragon", "plant", "pumpety", "puppet", "golem"] as const).map(
-        adventureEnemyAsset,
-      ),
+      ...(waiting ? [] : [ROAD_HERB, ROAD_CARGO]),
       ROAD_DESTINATION,
-      ROAD_WORKSITES,
-      ROAD_BERNE_WORKSITES,
-      ROAD_LEDGER_DESK,
-      ROAD_SIGNPOST,
-      ...(["aria", "leon", "mira", "finn"] as const).map(adventureHeroAsset),
-      ...(input.squad.members.includes("lico") ? [adventureHeroAsset("lico")] : []),
-      ...(input.squad.run?.quest === "lico-records" ? [adventureEnemyAsset("lico-standing")] : []),
-      ...(input.squad.run?.quest === "merrill-seedlings"
-        ? [
-            adventureEnemyAsset("merrill-standing"),
-            adventureEnemyAsset("merrill-song"),
-            adventureEnemyAsset("mushroom"),
-            adventureMushroomProjectile,
-          ]
-        : []),
+      ...members.map(adventureHeroAsset),
+      ...(waiting ? [] : enemyAssets(quest, !!input.storybookHeroes)),
+      ...battle.enemies.map((enemy) =>
+        input.storybookHeroes &&
+        (enemy.kind === "puppet" || enemy.kind === "golem" || enemy.kind === "pumpety")
+          ? paintedPuppetAssets[enemy.kind]
+          : enemyAppearance(enemy, look).asset,
+      ),
       ...(look.work ? [look.work.asset] : []),
     ]),
   ];
@@ -244,10 +244,8 @@ export class ChapterRoadPainter {
     const action = adventureAction(input, intent);
     if (action) this.bridge.act(action);
   }
-  private ensureAssets() {
-    const missing = chapterRoadAssets(this.bridge.read()).filter(
-      (asset) => !this.scene.textures.exists(asset),
-    );
+  private ensureAssets(assets: string[]) {
+    const missing = assets.filter((asset) => !this.scene.textures.exists(asset));
     if (!missing.length) return true;
     if (this.loading) return false;
     this.loading = true;
@@ -268,7 +266,7 @@ export class ChapterRoadPainter {
     this.paint();
   }
   paint() {
-    if (!this.painter || !this.ensureAssets()) return;
+    if (!this.painter || this.loading) return;
     const width = this.scene.scale.width;
     const input = this.bridge.read();
     const frame = chapterRoadFrame(
@@ -277,6 +275,7 @@ export class ChapterRoadPainter {
       width / roadScale(width, "puppets"),
       { width, height: this.scene.scale.height },
     );
+    if (!this.ensureAssets(chapterRoadAssets(input, frame))) return;
     const run = input.squad.run;
     this.identity = roadPaintKey(input.squad.id, run, frame.look, this.identity);
     const key = this.identity.key;
@@ -292,7 +291,7 @@ export class ChapterRoadPainter {
     this.painter.paint(battle, this.runtime.reduced, {
       ...look,
       sceneKey: key,
-      background: sceneBackground ? look.background : (input.backgroundOverride ?? look.background),
+      background: roadBackground(look, input.backgroundOverride),
       backgroundShade: sceneBackground
         ? look.backgroundShade
         : input.backgroundOverride
