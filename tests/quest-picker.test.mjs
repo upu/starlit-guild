@@ -71,7 +71,7 @@ function harness(state, selected = prologue.TRADE_QUEST) {
     "@/lib/scenery": scenery,
     "@/lib/original-characters": { originalCharacters: [] },
     "next/image": { __esModule: true, default: "img" },
-    "lucide-react": { Check: "check", ChevronDown: "chevron" },
+    "lucide-react": { Check: "check", ChevronDown: "chevron", Users: "users", MapPin: "pin" },
     "./sprite": { Sprite: "sprite" },
     "./quest-progression-setting": { QuestProgressionSetting: "setting" },
   };
@@ -142,7 +142,10 @@ test("opens the selected destination chapter and filters cards; switching only p
 test("chapter one alone shows no selector; the switch writes the same persisted preference", () => {
   const h = harness(game.initialState(1000));
   assert.equal(h.chapter(), undefined, "a single open chapter needs no selector");
-  assert.equal(h.cards().length, 1);
+  assert.equal(h.cards().length, 0, "the first destination has one explicit action and no list");
+  const confirm = () => h.all().find((node) => node.props?.className === "quest-confirm");
+  assert.equal(confirm().props.disabled, false);
+  assert.equal(h.all().filter((node) => node.type === "button").length, 1);
   assert.equal(h.setting().props.compact, true, "the picker omits the description");
   assert.equal(h.setting().props.checked, false);
   h.setting().props.onChange(true);
@@ -150,8 +153,8 @@ test("chapter one alone shows no selector; the switch writes the same persisted 
   assert.equal(h.props.state.autoNextQuest, true);
   h.props.ready = false;
   assert.equal(h.setting().props.disabled, true);
-  assert.equal(h.summary().props.disabled, true);
-  h.button(prologue.TRADE_QUEST).props.onClick();
+  assert.equal(confirm().props.disabled, true);
+  confirm().props.onClick({ detail: 0 });
   assert.equal(h.confirmed.length, 0);
 });
 
