@@ -20,7 +20,10 @@ const ui = (...names) => Object.fromEntries(names.map((name) => [name, name]));
 const pickerExports = evaluateSourceModule(
   compileSourceModule("../app/quest-picker.tsx", import.meta.url),
   {
-    react: { useState: (value) => [typeof value === "function" ? value() : value, () => {}] },
+    react: {
+      useRef: (current) => ({ current }),
+      useState: (value) => [typeof value === "function" ? value() : value, () => {}],
+    },
     "@/lib/quest-navigation": navigation,
     "react/jsx-runtime": jsxRuntime,
     "@/lib/story-party": storyParty,
@@ -28,9 +31,10 @@ const pickerExports = evaluateSourceModule(
     "@/lib/prologue": prologue,
     "@/lib/scenery": { questScenery: () => "" },
     "next/image": { __esModule: true, default: "img" },
-    "lucide-react": ui("Check", "LockKeyhole"),
+    "lucide-react": ui("Check", "ChevronDown", "MapPin", "Users"),
     "./quest-progression-setting": ui("QuestProgressionSetting"),
   },
+  { window: { getSelection: () => null } },
 );
 const code = compileSourceModule("../app/phone-game.tsx", import.meta.url),
   frameCode = compileSourceModule("../app/phone-game-frame.tsx", import.meta.url),
@@ -174,6 +178,15 @@ function harness(initialState) {
   function guideText() {
     return text(guide());
   }
+  function firstDestinationButton() {
+    const props = exports.collectionSheet(model).content.props;
+    const first = nodes(pickerExports.QuestPicker(props)).find(
+      (node) => node.props?.quest?.id === prologue.TRADE_QUEST,
+    );
+    return nodes(first.type(first.props)).find(
+      (node) => node.type === "button" && text(node) === "この行き先に決める",
+    );
+  }
   function questButton(id) {
     const props = exports.collectionSheet(model).content.props;
     return nodes(pickerExports.QuestPicker(props)).find(
@@ -189,6 +202,7 @@ function harness(initialState) {
     guide,
     guideText,
     questButton,
+    firstDestinationButton,
     storyContent,
     get model() {
       return model;
@@ -365,7 +379,7 @@ test("fresh profiles are guided from choosing a quest to departing without chang
   h.model.openQuests();
   h.render();
   assert.equal(h.guide(), undefined);
-  h.questButton(prologue.TRADE_QUEST).props.onClick();
+  h.firstDestinationButton().props.onClick({ detail: 0 });
   h.render();
   assert.ok(h.departButton());
   assert.match(h.guideText(), /出発.*冒険開始/);

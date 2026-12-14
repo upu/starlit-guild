@@ -19,7 +19,7 @@ const bundle = await build({
  import {initialState,testState,act} from './lib/game';import {storyStages} from './lib/prologue';
  const latest=location.search.includes('latest');
  const initial=latest?testState(1000,37,40,10000):initialState(1000);
- if(!latest)for(const {quest} of storyStages.slice(0,14)){initial.done[quest]=1;initial.story.completed.push(quest);initial.story.read.push(quest+'-return');}
+ if(!latest&&!location.search.includes('first'))for(const {quest} of storyStages.slice(0,14)){initial.done[quest]=1;initial.story.completed.push(quest);initial.story.read.push(quest+'-return');}
  function App(){
   const [state,setState]=useState(initial),[selected,setSelected]=useState(latest?storyStages.at(-1).quest:storyStages[14].quest),[confirmed,setConfirmed]=useState('');
   const dispatch=a=>{setState(s=>act(s,a,s.updatedAt));return true;};
@@ -33,6 +33,8 @@ const bundle = await build({
     resolveDir: root,
     loader: "tsx",
   },
+  // Styles come from the built app below, including CSS imported by SavePanel.
+  loader: { ".css": "empty" },
   bundle: true,
   write: false,
   platform: "browser",
@@ -127,6 +129,7 @@ try {
   for (const [width, height] of [
     [320, 568],
     [360, 844],
+    [375, 720],
     [390, 844],
     [768, 844],
     [1364, 844],
@@ -138,6 +141,30 @@ try {
       requests = [];
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("request", (req) => requests.push(new URL(req.url()).pathname));
+    if (width === 375 || width === 390) {
+      await page.goto(`http://127.0.0.1:${server.address().port}/?first`);
+      const confirm = page.getByRole("button", { name: "この行き先に決める" });
+      await confirm.waitFor();
+      const intro = page.locator(".quest-intro");
+      assert.equal(await page.locator(".quest-option").count(), 0);
+      assert.match(await intro.innerText(), /第一章.*1-1/);
+      assert.match(await intro.innerText(), /アリア・レオン/);
+      await intro.locator("img").evaluate((img) => img.decode());
+      const box = await confirm.boundingBox();
+      const toggle = await intro.getByRole("switch").boundingBox();
+      assert.ok(
+        box.height >= 44 && box.y + box.height <= toggle.y && toggle.y + toggle.height <= height,
+      );
+      await page.screenshot({ path: path.join(dir, `first-${width}.png`) });
+      await intro.locator(".quest-brief p").tap();
+      await page.mouse.move(box.x + 30, box.y + 10);
+      await page.mouse.down();
+      await page.mouse.move(box.x + 60, box.y + 10, { steps: 5 });
+      await page.mouse.up();
+      assert.equal(await page.locator("output").innerText(), "");
+      await confirm.tap();
+      assert.equal(await page.locator("output").innerText(), "village-trade");
+    }
     await page.goto(`http://127.0.0.1:${server.address().port}`);
     await page.locator(".quest-options .quest-option").first().waitFor();
     assert.equal(await page.locator(".quest-option").count(), 6);
@@ -149,7 +176,7 @@ try {
     );
     const chapterHeight = (await page.locator(".quest-chapters").boundingBox()).height;
     assert.ok(chapterHeight >= 44 && chapterHeight <= 48);
-    const preference = page.getByRole("switch", { name: "Auto-Next" });
+    const preference = page.getByRole("switch", { name: /自動で次へ/ });
     assert.equal(await preference.getAttribute("aria-checked"), "false");
     await checkThumb(preference);
     await preference.click();
@@ -200,7 +227,7 @@ try {
     await page.getByRole("button", { name: "選び直す" }).click();
     await page.getByRole("button", { name: "セーブ・設定" }).click();
     await page.getByRole("tab", { name: "設定", exact: true }).click();
-    const savedPreference = page.getByRole("dialog").getByRole("switch", { name: "Auto-Next" });
+    const savedPreference = page.getByRole("dialog").getByRole("switch", { name: /自動で次へ/ });
     assert.equal(await savedPreference.getAttribute("aria-checked"), "true");
     await checkThumb(savedPreference);
     await savedPreference.click();
