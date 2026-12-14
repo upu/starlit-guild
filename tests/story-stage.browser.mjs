@@ -23,15 +23,24 @@ async function openMeeting(page) {
   await page.goto(root);
   await page.getByRole("button", { name: "冒険を始める", exact: true }).click();
   await page.getByRole("button", { name: "クエストを開く", exact: true }).click();
-  await page.locator(".quest-option").filter({ hasText: "街への交易" }).click();
-  if (await page.locator(".quest-option").count())
-    await page.locator(".quest-option").filter({ hasText: "街への交易" }).click();
+  await page.getByRole("button", { name: "この行き先に決める" }).click();
   await page.clock.install();
   // Screenshots must not consume the short pause between arriving and closing.
   await page.clock.pauseAt(new Date(Date.now() + 10000));
   await page.getByRole("button", { name: "出発", exact: true }).click();
   await page.locator(".stage-title-card").click();
   await page.locator(".story-stage").waitFor();
+  const overlay = page.locator('[data-slot="dialog-overlay"]:has(+ .story-dialog)');
+  assert.ok(
+    await overlay.evaluate((el) =>
+      getComputedStyle(el).backgroundImage.includes("radial-gradient"),
+    ),
+  );
+  assert.ok(
+    await page
+      .locator(".story-dialog")
+      .evaluate((el) => el.contains(document.elementFromPoint(innerWidth - 30, 30))),
+  );
   await page.clock.runFor(1200);
 }
 
@@ -50,7 +59,7 @@ async function advance(page) {
   await page.clock.runFor(32);
 }
 async function layout(page, name) {
-  const stage = await page.locator(".story-stage").boundingBox();
+  const stage = await page.locator(".storybook-painted-stage").first().boundingBox();
   const talk = await page.locator(".story-conversation").boundingBox();
   const view = page.viewportSize();
   assert.ok(stage.width > 250 && stage.height > 65);
@@ -124,6 +133,7 @@ try {
   await layout(page, "390-surprise");
   await page.getByRole("button", { name: "会話履歴", exact: true }).click();
   assert.equal(await page.locator(".story-lines > *").count(), 5);
+  assert.ok((await page.locator(".story-conversation").boundingBox()).height > 500);
   await page.locator(".story-conversation").press("Enter");
   assert.equal(await page.locator(".story-lines > *").count(), 5);
   await page.getByRole("button", { name: "会話に戻る", exact: true }).click();
@@ -150,7 +160,7 @@ try {
   await page.clock.runFor(4000);
   assert.deepEqual(
     (await positions(page)).map((actor) => actor.x),
-    [32, 81],
+    [32, 89],
   );
   assert.match(await page.locator(".story-lines").innerText(), /もう子供じゃない/);
   assert.equal(
@@ -161,7 +171,7 @@ try {
   await page.locator(".story-conversation").click();
   await page.clock.runFor(500);
   assert.ok((await positions(page))[0].x > 32);
-  assert.ok((await positions(page))[1].x > 81);
+  assert.ok((await positions(page))[1].x > 89);
   await layout(page, "390-departure");
   // Repeated input cannot bypass the walk or dispatch departure twice.
   await page.locator(".story-conversation").press(" ");
@@ -203,7 +213,7 @@ try {
   await still.clock.runFor(4000);
   assert.deepEqual(
     (await positions(still)).map((actor) => actor.x),
-    [32, 81],
+    [32, 89],
   );
   await advance(still);
   await still.locator(".story-stage").waitFor({ state: "hidden" });

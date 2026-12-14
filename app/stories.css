@@ -229,8 +229,7 @@
   font-size: 18px;
   color: #e4cb91;
 }
-/* The transparent stage reserves its lower half for dialogue from the first line.
-   The separate heading and artwork use the upper half; only history scrolls. */
+/* Non-staged scenes reserve the lower half for the scrolling transcript. */
 .phone-dialog:has(> .story-reader) {
   --story-safe-top: env(safe-area-inset-top, 0px);
   --story-safe-bottom: var(--game-safe-bottom, env(safe-area-inset-bottom, 0px));
