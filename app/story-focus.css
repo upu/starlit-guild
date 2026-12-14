@@ -1,0 +1,133 @@
+/* Keep Radix's modal backdrop as the hit target for taps outside the reader. */
+[data-slot="dialog-overlay"]:has(+ .story-dialog) {
+  background: radial-gradient(ellipse at 50% 35%, #304c3f, #102721 65%, #091914);
+  animation: none;
+}
+.phone-dialog.story-dialog:has(> .story-reader) {
+  left: env(safe-area-inset-left, 0px);
+  right: env(safe-area-inset-right, 0px);
+  gap: 4px !important;
+}
+.phone-dialog.story-dialog > .story-heading {
+  align-self: center;
+  max-width: calc(100% - 24px);
+  padding: 0;
+}
+.story-dialog .story-heading > button {
+  align-items: center;
+  text-align: center;
+  background: transparent;
+  padding: 3px 6px;
+  border: 0;
+}
+.story-dialog .story-heading [data-slot="dialog-title"] {
+  font-family: "Yu Mincho", "Hiragino Mincho ProN", serif;
+  font-size: 21px;
+  letter-spacing: 0.06em;
+}
+.story-dialog:has(> [data-reading="true"]) .story-heading [data-slot="dialog-title"] {
+  font-size: 15px;
+  color: #dcc797;
+}
+.story-dialog:has(> [data-reading="true"]) .story-heading [data-slot="dialog-description"] {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.story-dialog .story-conversation {
+  margin-inline: 10px;
+  background: #122a24;
+  border-color: #877952;
+}
+.story-dialog .story-stage-dialogue .story-narration {
+  font-family: "Yu Mincho", "Hiragino Mincho ProN", serif;
+  color: #f1e5c7;
+  line-height: 1.8;
+  text-wrap: balance;
+  padding: 4px 10px;
+  border-left: 2px solid #b69a5f;
+}
+.story-dialog .story-history-toggle {
+  left: 46%;
+  transform: translateX(-50%);
+  bottom: 9px;
+  background: #203b31;
+  border: 1px solid #7d7758;
+}
+.story-dialog .story-reader[data-history="true"] > .story-art-space {
+  visibility: hidden;
+  grid-area: 1 / 1;
+}
+.story-dialog .story-reader[data-history="true"] > .story-stage-dialogue {
+  grid-area: 1 / 1 / -1;
+}
+.story-dialog .storybook-reader-stage::before {
+  content: "";
+  position: absolute;
+  inset: -24px;
+  background: var(--study-background) center / cover;
+  filter: blur(14px) brightness(0.62);
+  mask-image: linear-gradient(transparent, black 45%, black 85%, transparent);
+}
+.story-dialog .storybook-reader-stage > .storybook-painted-stage {
+  border-radius: 0;
+  mask-image: linear-gradient(transparent, black 12%, black 95%, transparent);
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  /* The meeting path already has a 1.3x crop. Reveal the full height of that ground. */
+  .story-dialog [data-story="village-trade-departure"] > .storybook-painted-stage {
+    height: min(100cqh, 85cqw);
+  }
+  .story-dialog .storybook-reader-stage[data-story="village-trade-departure"] .story-stage-space {
+    transform-origin: center;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .story-dialog [data-story="village-trade-departure"] .story-stage-space {
+    transition:
+      scale 180ms ease-out,
+      translate 180ms ease-out;
+  }
+  .story-dialog
+    [data-story="village-trade-departure"]
+    .story-stage-space:has([data-speaking="true"]) {
+    scale: 1.035;
+    translate: -1% 0;
+  }
+  .story-dialog
+    [data-story="village-trade-departure"]
+    .story-stage-space:has([data-actor="aria"][data-speaking="true"]) {
+    translate: 1% 0;
+  }
+}
+
+@media (max-width: 420px) and (min-height: 501px) {
+  .story-dialog > .story-reader.story-reader-compact {
+    grid-template-rows: minmax(0, 1fr) clamp(190px, 35dvh, 224px);
+  }
+  .story-dialog .story-stage-dialogue > .story-conversation {
+    padding: 10px;
+  }
+  .story-dialog .dialogue-history {
+    scrollbar-gutter: auto;
+  }
+  .story-dialog .story-stage-dialogue .story-line > .face-portrait {
+    width: 46px !important;
+    height: 46px !important;
+  }
+  .story-dialog .story-stage-dialogue .story-line p {
+    font-size: 15px;
+  }
+}
+@media (max-height: 500px) {
+  .phone-dialog.story-dialog:has(> .story-reader) {
+    --story-dialog-height: calc(
+      var(--game-height, 100dvh) - 12px - var(--story-safe-top) - var(--story-safe-bottom)
+    );
+    bottom: calc(
+      100dvh - var(--game-height, 100dvh) - var(--game-top, 0px) + 6px + var(--story-safe-bottom)
+    );
+  }
+}

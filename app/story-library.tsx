@@ -92,13 +92,23 @@ function memoryChapterSelector(
   );
 }
 
-export function StoryLibrary({ state, onOpen }: { state: State; onOpen: (story: Story) => void }) {
+export function StoryLibrary({
+  state,
+  onOpen,
+  initialStory,
+}: {
+  state: State;
+  onOpen: (story: Story) => void;
+  initialStory?: Story | null;
+}) {
   const available = availableStories(state),
     read = storyProgress(state).read;
   const chapters = questChapters.filter((chapter) =>
     available.some((story) => questChapter(story.quest ?? story.id) === chapter.id),
   );
-  const [selected, setSelected] = useState<QuestChapter | null>(null);
+  const [selected, setSelected] = useState<QuestChapter | null>(() =>
+    initialStory ? questChapter(initialStory.quest ?? initialStory.id) : null,
+  );
   const [onlyUnread, setOnlyUnread] = useState(false);
   const chapter = chapters.find((item) => item.id === selected) ?? chapters.at(-1);
   const entries = available.filter(

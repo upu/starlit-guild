@@ -249,26 +249,16 @@ function compactDialogue(conversation: ReactNode, reader: ReturnType<typeof useR
 export function StoryReader(props: StoryReaderProps) {
   const reader = useReaderState(props);
   const { story, ready, advanceRef } = props;
-  const {
-    page,
-    art,
-    stage,
-    stageImages,
-    compact,
-    exiting,
-    fading,
-    exitCue,
-    viewArt,
-    setViewArt,
-    advance,
-  } = reader;
+  const { page, art, stage, stageImages, compact, exiting, fading, exitCue, advance } = reader;
   useImperativeHandle(advanceRef, () => ({ advance }));
   const conversation = storyConversation(story, ready, reader);
   const openArt = () => {
-    setViewArt(true);
+    reader.setViewArt(true);
   };
   return (
     <div
+      data-reading={page > 0}
+      data-history={reader.viewHistory}
       className={
         "story-reader" +
         (art ? " story-reader-art" : "") +
@@ -289,11 +279,11 @@ export function StoryReader(props: StoryReaderProps) {
           onComplete={reader.finishStage}
         />
       ) : (
-        storyArtwork(art ?? null, viewArt, story.title, openArt, stageImages.status)
+        storyArtwork(art ?? null, reader.viewArt, story.title, openArt, stageImages.status)
       )}
       {compact ? compactDialogue(conversation, reader) : conversation}
-      {storyArtViewer(viewArt ? (art ?? null) : null, story.title, () => {
-        setViewArt(false);
+      {storyArtViewer(reader.viewArt ? (art ?? null) : null, story.title, () => {
+        reader.setViewArt(false);
       })}
     </div>
   );

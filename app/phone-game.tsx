@@ -96,10 +96,19 @@ function phoneWorld(game: Game, questChoices: Record<string, QuestChoice>, heroI
   };
 }
 
+type Reading = { story: Story; fromLibrary: boolean };
+
+function currentReading(automatic: Story | undefined, reader: Reading | null) {
+  return {
+    reading: automatic ?? reader?.story ?? null,
+    fromLibrary: !automatic && reader?.fromLibrary,
+  };
+}
+
 function usePhoneContext(game: Game) {
   const installStatus = useInstallPrompt();
   const [pendingDeparture, setPendingDeparture] = useState<Action | null>(null),
-    [reading, setReading] = useState<Story | null>(null);
+    [reader, setReading] = useState<Reading | null>(null);
   const [view, setView] = useState("adventure"),
     [sheet, setSheet] = useState<Sheet>(null),
     [questChoices, setQuestChoices] = useState<Record<string, QuestChoice>>({}),
@@ -141,7 +150,7 @@ function usePhoneContext(game: Game) {
     unread,
     pendingDeparture: auto?.action ?? pendingDeparture,
     setPendingDeparture,
-    reading: auto?.story ?? reading,
+    ...currentReading(auto?.story, reader),
     setReading,
     view,
     setView,
@@ -162,7 +171,7 @@ type PhoneAct = (action: Action, onSuccess?: (state: State) => void, current?: S
 
 function phoneStoryActions(context: PhoneContext) {
   const openStory = (story: Story) => {
-    context.setReading(story);
+    context.setReading({ story, fromLibrary: context.sheet === "stories" });
     context.setSheet("story");
   };
   const act: PhoneAct = (input, onSuccess, current = context.s) => {
@@ -200,7 +209,8 @@ function phoneStoryActions(context: PhoneContext) {
   };
   const closeStory = () => {
     context.setPendingDeparture(null);
-    context.setSheet(null);
+    if (!context.fromLibrary) context.setReading(null);
+    context.setSheet(context.fromLibrary ? "stories" : null);
   };
   return { openStory, act, readStory, finishStory, closeStory };
 }

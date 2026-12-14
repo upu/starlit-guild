@@ -77,7 +77,7 @@ function memorySheet(m: SheetModel): SheetView | null {
     return {
       title: "旅の思い出",
       description: "出会いも、冒険も、帰ってきた日のことも。",
-      content: <StoryLibrary state={m.state} onOpen={m.openStory} />,
+      content: <StoryLibrary state={m.state} onOpen={m.openStory} initialStory={m.reading} />,
     };
   return null;
 }

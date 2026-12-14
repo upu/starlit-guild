@@ -89,12 +89,9 @@ export function StorybookStage({
       data-mode={presentation.mode}
       data-art={presentation.art}
       data-story={storyId}
+      style={{ "--study-background": `url(${background})` } as CSSProperties}
     >
-      <div
-        className="storybook-painted-stage"
-        {...storybookStageAttributes(storyId, line)}
-        style={{ "--study-background": `url(${background})` } as CSSProperties}
-      >
+      <div className="storybook-painted-stage" {...storybookStageAttributes(storyId, line)}>
         <StoryStage {...props} cue={paintedCue} />
       </div>
       {props.cue.cut && (

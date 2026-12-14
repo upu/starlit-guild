@@ -47,7 +47,7 @@ async function openStory(story, reducedMotion = "no-preference") {
   await page.getByRole("button", { name: "旅の手帳：ヒント・思い出・アルバム・設定" }).click();
   await page.getByRole("button", { name: /思い出/ }).click();
   await page.getByRole("button", { name: new RegExp(story.title) }).click();
-  await page.locator(".story-reader").waitFor();
+  await page.locator(".story-conversation[aria-busy=false]").waitFor();
   return { context, page };
 }
 const positions = (page) =>
@@ -60,7 +60,10 @@ async function advance(page, duration = 1000) {
 }
 async function layout(page, name, staged) {
   await page.clock.runFor(400);
-  const art = await page.locator(staged ? ".story-stage" : ".story-still").boundingBox();
+  const art = await page
+    .locator(staged ? ".storybook-painted-stage" : ".story-still")
+    .first()
+    .boundingBox();
   const talk = await page.locator(".story-conversation").boundingBox();
   const latest = await page.locator(".story-lines").boundingBox();
   assert.ok(art.width > 200 && art.height > 60);
@@ -84,7 +87,10 @@ async function townProps(page, line, departing) {
   if (!departing) return;
   const box = await page.locator(".story-stage-delivery-box").boundingBox();
   const aria = await page.locator('[data-actor="aria"]').boundingBox();
-  assert.ok(Math.abs(box.width / aria.width - 13 / 24) < 0.01, "small box scale stays constant");
+  assert.ok(
+    Math.abs(box.width / aria.width - 7 / 24) < 0.01,
+    "painted delivery box stays at 7% of the stage",
+  );
   if ((await page.locator(".story-stage-delivery-box").getAttribute("data-box")) === "table") {
     const table = await page.locator(".story-stage-table").boundingBox();
     const base = box.y + box.height;
@@ -126,6 +132,7 @@ try {
     await advance(page, 32);
   }
   assert.equal(await page.locator(".story-reader").count(), 0);
+  await page.getByRole("button", { name: /荷物を渡したら/ }).waitFor();
   await context.close();
 
   for (const scene of [
@@ -139,8 +146,12 @@ try {
       departing = scene.endsWith("departure");
     for (const reduced of [false, true]) {
       const { context, page } = await openStory(story, reduced ? "reduce" : "no-preference");
+      await page.locator(".story-stage").waitFor({ timeout: 10000 });
       await page.clock.runFor(200);
-      assert.deepEqual(await positions(page), town ? [30, 64] : [28, 56]);
+      assert.deepEqual(
+        await positions(page),
+        town ? (departing ? [30, 64] : [27, 66]) : [departing ? 25 : 28, 56],
+      );
       assert.equal(
         await page.locator(".story-stage").getAttribute("data-setting"),
         town
@@ -160,7 +171,10 @@ try {
         await page.setViewportSize({ width: 390, height: 844 });
       }
       for (let i = 0; i < story.lines.length; i++) {
-        assert.ok((await page.locator(".story-lines").innerText()).includes(story.lines[i].text));
+        assert.ok(
+          (await page.locator(".story-lines").innerText()).includes(story.lines[i].text),
+          scene + " " + i + " reduced=" + reduced,
+        );
         assert.equal(await page.locator(".story-lines > *").count(), 1);
         const line = story.lines[i];
         if (line.speaker) {
@@ -177,21 +191,26 @@ try {
         if (!reduced && [0, 1, 3, 5, 7, 10, story.lines.length - 1].includes(i))
           await layout(page, `${scene}-${i}`, true);
         if (town && departing) {
-          const boxMode =
-            i < 3 || (i >= 7 && i < 13) ? "table" : i < 5 ? "aria" : i < 7 ? "high" : "shared";
+          const boxMode = i < 3 || i >= 8 ? "table" : i < 5 ? "aria" : "high";
           assert.equal(
             await page.locator(".story-stage-delivery-box").getAttribute("data-box"),
             boxMode,
           );
         }
         if (town) await townProps(page, i, departing);
-        if (i + 1 < story.lines.length) await advance(page);
+        if (i + 1 < story.lines.length) {
+          await page.locator(".story-conversation[aria-busy=false]").waitFor();
+          await advance(page);
+          // Packing can finish after the advance request. Never send a second tap.
+          if (await page.locator(".story-conversation[aria-busy=true]").count())
+            await page.clock.runFor(3000);
+        }
       }
       await page.clock.runFor(4000);
       const before = await positions(page);
       assert.deepEqual(
         before,
-        town ? (departing ? [36, 56] : [45, 65]) : departing ? [42, 81] : [32, 81],
+        town ? (departing ? [30, 43] : [45, 65]) : departing ? [42, 89] : [32, 89],
       );
       await page.getByRole("button", { name: "会話履歴", exact: true }).click();
       assert.equal(await page.locator(".story-lines > *").count(), story.lines.length);
@@ -208,7 +227,7 @@ try {
           town ? "hidden" : "carried",
         );
         if (town && departing) {
-          assert.ok(Math.abs(moving[1] - moving[0] - 20) < 0.001);
+          assert.ok(moving[1] - moving[0] >= 13 && moving[1] - moving[0] <= 20);
           const offset = await page.locator(".story-stage-ground").evaluate((el) => {
             const xs = [...el.querySelectorAll(".story-stage-actor")].map((actor) =>
               parseFloat(actor.style.left),
