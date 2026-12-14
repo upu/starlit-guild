@@ -34,10 +34,8 @@ export function AdventureTab({
 }: AdventureTabProps) {
   const [rendererStatus, setRendererStatus] = useState<RendererStatus>("loading");
   const [townActivity, setTownActivity] = useState<TownActivity | null>(null);
-  const moss = useGardenDialogue(
-    m,
-    restoration.waiting && restoration.quest === "lico-records" ? restoration.squad : null,
-  );
+  const records = restoration.waiting && restoration.quest === "lico-records";
+  const moss = useGardenDialogue(m, records ? restoration.squad : null);
   const visualLoading =
     waitsForScene(restoration.quest, restoration.active, rendererStatus) ||
     (!!moss.key && rendererStatus === "loading");
@@ -60,6 +58,7 @@ export function AdventureTab({
         ready={m.ready}
         onAction={m.act}
         startQuest={m.quest.id}
+        awaitingDestination={!m.destinationChosen && !m.pendingDeparture}
         paused={adventurePaused(m, restoration.waiting, reviewPaused)}
         restoration={restoration}
         nightBridgeStudy={nightBridgeStudy}

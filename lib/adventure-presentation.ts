@@ -16,6 +16,7 @@ import { MIST_WOLF_SPRITE } from "./quest-sprites.ts";
 export type AdventureInput = {
   squad: Squad;
   startQuest: string;
+  awaitingDestination?: boolean;
   now: number;
   ready: boolean;
   paused: boolean;

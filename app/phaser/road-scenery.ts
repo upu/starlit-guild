@@ -135,13 +135,9 @@ export class RoadScenery {
 
   constructor(private scene: Phaser.Scene) {
     this.townLandmarks = new RoadTownLandmarks(scene);
-    this.surround = scene.add.image(0, 0, ROAD_BACKGROUND).setOrigin(0.5).setAlpha(0.25);
-    this.backdrop = scene.add.image(0, 0, ROAD_BACKGROUND).setOrigin(0).setAlpha(0.9);
-    this.repeat = scene.add
-      .image(0, 0, ROAD_BACKGROUND)
-      .setOrigin(0)
-      .setAlpha(0.9)
-      .setVisible(false);
+    this.surround = scene.add.image(0, 0, "__DEFAULT").setOrigin(0.5).setAlpha(0.25);
+    this.backdrop = scene.add.image(0, 0, "__DEFAULT").setOrigin(0).setAlpha(0.9);
+    this.repeat = scene.add.image(0, 0, "__DEFAULT").setOrigin(0).setAlpha(0.9).setVisible(false);
     this.shade = scene.add.graphics().setDepth(1);
   }
 
@@ -239,6 +235,7 @@ export class RoadScenery {
   private paintJourneyArrival(state: RoadBattle, look?: RoadLook) {
     if (
       !look?.storybookHeroes ||
+      state.phase === "arrived" ||
       !["village-trade", "evening-trade-road"].includes(look.quest ?? "")
     ) {
       this.journeyArrival?.setVisible(false);

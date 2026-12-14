@@ -41,7 +41,9 @@ function fixture(index, mode) {
         paused: false,
       });
       if (
-        frame.look.workers.length === s.squads[0].members.length &&
+        (index === 25
+          ? frame.look.work?.label === "石を載せた荷車を橋へ運ぶ"
+          : frame.look.workers.length === s.squads[0].members.length) &&
         frame.look.work &&
         (mode !== "bottles" || frame.look.work.label === "空き瓶を揺らさず運ぶ") &&
         (mode !== "arrival" || s.squads[0].run.node === s.squads[0].run.nodes - 1)
@@ -143,12 +145,17 @@ try {
     }
     if (name === "four-finn") save.profiles[0].state.squads[0].run.health.leon.hp = 0;
     page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (message) => {
+      if (/Texture .* (not found|has no frame)|Texture key .* missing/i.test(message.text()))
+        errors.push(name + " " + message.text());
+    });
     const roadAssets = new Set();
     page.on("request", (request) => {
       if (
         request.url().includes("/animations/road/") ||
         request.url().includes("/adventure-pixel/") ||
-        request.url().includes("/adventure-enemies/")
+        request.url().includes("/adventure-enemies/") ||
+        request.url().includes("/storybook-study/")
       )
         roadAssets.add(new URL(request.url()).pathname);
     });
@@ -196,6 +203,17 @@ try {
         const oldChat = await page.locator(".journey-banter").elementHandle();
         const oldCanvas = await page.locator("canvas").elementHandle();
         await page.getByRole("button", { name: "出発", exact: true }).click();
+        // The alley uses a moving cart instead of a generic work caption.
+        if (name === "trail-departure") {
+          await page.clock.runFor(500);
+          await page.locator('.phaser-canvas[data-status="ready"]').waitFor();
+          assert.ok(roadAssets.has("/storybook-study/brekka-basket-cart-v1.webp"));
+          assert.ok(roadAssets.has("/storybook-study/brekka-cart-driver-v1.webp"));
+          assert.ok(await oldCanvas.evaluate((el) => el.isConnected));
+          assert.ok(!(await oldChat.evaluate((el) => el.isConnected)));
+          await page.screenshot({ path: `${output}/${name}-departure-${departure}.png` });
+          continue;
+        }
         let position = null;
         for (let step = 0; step < 120; step++) {
           await page.clock.runFor(250);
@@ -330,8 +348,10 @@ try {
           (await page.locator(".map-heading").innerText()).includes("石を載せた荷車を橋へ運ぶ"),
         );
         assert.ok(geometry.activityBottom < geometry.chatTop);
+        assert.ok(roadAssets.has("/storybook-study/garden-handcart-v2.webp"));
+        assert.ok(roadAssets.has("/storybook-study/covered-stone-v1.webp"));
       }
-      if (["night-cargo", "moss", "five-cargo"].includes(name) || mode === "departure") {
+      if (["cargo", "moss", "five-cargo", "cargo-departure"].includes(name)) {
         const caption = page.locator(".road-work-caption");
         assert.ok(await caption.isVisible(), `${name}: work caption visible`);
         const bounds = await caption.boundingBox();
@@ -345,7 +365,7 @@ try {
       }
       await page.screenshot({ path: `${output}/${name}-${width}.png` });
     }
-    if (name === "night-cargo") {
+    if (name === "cargo") {
       await page.setViewportSize({ width: 390, height: 844 });
       await new Promise((resolve) => setTimeout(resolve, 75));
       await page.clock.runFor(500);
@@ -398,17 +418,16 @@ try {
     const after = await page.evaluate(() => JSON.parse(localStorage.getItem("starlit-guild-v4")));
     assert.equal(after.active, save.active);
     assert.ok(after.profiles[0].state.gold >= before.profiles[0].state.gold);
-    for (const id of ["aria", "leon", "mira", "finn"])
-      assert.ok(roadAssets.has(`/adventure-pixel/${id}.webp`), `${id}: new adventure art loaded`);
-    if (save.profiles[0].state.squads[0].members.includes("lico"))
-      assert.ok(roadAssets.has("/adventure-pixel/lico.webp"), "Lico: joining art loaded");
-    assert.ok([...roadAssets].every((asset) => asset.endsWith(".webp")));
-    for (const id of ["slime", "wolf", "dragon", "plant", "pumpety", "puppet", "golem"])
-      assert.ok(
-        roadAssets.has(`/adventure-enemies/${id}.webp`),
-        `${id}: restyled enemy art loaded`,
-      );
-    if (name === "night-cargo") {
+    for (const id of save.profiles[0].state.squads[0].members)
+      assert.ok(roadAssets.has(`/adventure-pixel/${id}.webp`), `${id}: party art loaded`);
+    if (index === 0) {
+      assert.ok(roadAssets.has("/storybook-study/loaded-cart-body-v2.webp"));
+      assert.ok(roadAssets.has("/storybook-study/slime-road-v1.webp"));
+      assert.ok(!roadAssets.has("/storybook-study/golem-poses-v1.webp"));
+      assert.ok(!roadAssets.has("/adventure-pixel/finn.webp"));
+    }
+    if (index === 15) assert.ok(roadAssets.has("/storybook-study/puppet-poses-v1.webp"));
+    if (name === "cargo") {
       await page.setViewportSize({ width: 390, height: 844 });
       await new Promise((resolve) => setTimeout(resolve, 75));
       await page.clock.runFor(500);
