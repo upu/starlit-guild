@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as jsx from "react/jsx-runtime";
+import * as trade from "../lib/trade-banter.ts";
 import * as stories from "../lib/stories.ts";
 import * as consumables from "../lib/consumable-effects.ts";
 import * as chapterFour from "../lib/chapter-four-battle-banter.ts";
@@ -19,6 +20,7 @@ const { AdventureBanter } = evaluateSourceModule(
     react: { useCallback: (callback) => callback },
     "react/jsx-runtime": jsx,
     "@/lib/stories": stories,
+    "@/lib/trade-banter": trade,
     "@/lib/consumable-effects": consumables,
     "@/lib/chapter-four-battle-banter": chapterFour,
     "@/lib/pumpety-battle-banter": pumpety,

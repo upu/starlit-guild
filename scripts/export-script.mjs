@@ -4,6 +4,7 @@ import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { allQuests, heroes, initialState } from "../lib/game.ts";
 import { originalCharacters } from "../lib/original-characters.ts";
+import { tradeExchanges } from "../lib/trade-banter.ts";
 import { idleBanter } from "../lib/idle-banter.ts";
 import { storyStages } from "../lib/prologue.ts";
 import { stories, journeyBanter, coupleCombo } from "../lib/stories.ts";
@@ -128,6 +129,16 @@ function stageBanter(quest, document) {
   for (const { dialogue, conditions } of variants.values()) {
     lines.push(`#### ${describeConditions(conditions)}`, "");
     for (const line of dialogue) lines.push(formatLine(line), "");
+  }
+  if (quest === "village-trade") {
+    for (const [condition, exchanges] of [
+      ["出発話を既読で、アリアが薬草を採取したとき", tradeExchanges.herbs],
+      ["出発話と達成話を既読で、再訪した最初の地点", tradeExchanges.memories],
+    ]) {
+      lines.push("#### " + condition + "（二人が同行、達成回数で交互）", "");
+      for (const exchange of exchanges)
+        lines.push(...exchange.flatMap((line) => [formatLine(line), ""]), "---", "");
+    }
   }
   if (quest === "keystone-night-road") {
     const dialogue = chapterThreeBanter({ quest, node: 0, phase: "work", enemies: [{ hp: 1 }] });

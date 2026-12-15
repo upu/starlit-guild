@@ -16,6 +16,7 @@ import {
   isPrologueQuest,
 } from "./prologue.ts";
 import { prologueStories } from "./prologue-stories.ts";
+import { tradeBanter } from "./trade-banter.ts";
 import { idleBanter } from "./idle-banter.ts";
 import { chapterTwoStories } from "./chapter-two-stories.ts";
 import { chapterTwoBanter } from "./chapter-two.ts";
@@ -154,16 +155,6 @@ function townBanter(run: NonNullable<Squad["run"]>): StoryLine[] {
     ? [l("次は角の店だ。今日は荷車も配達も多いな。"), a("みんな、同じ時間に運んでるね。")]
     : [a("控えも忘れずに受け取ろうね。"), l("ああ。荷札と順番を揃えておこう。")];
 }
-function tradeBanter(run: NonNullable<Squad["run"]>): StoryLine[] {
-  if (run.phase === "rest")
-    return [l("荷を下ろそう。木陰なら涼しい。"), a("うん。水、レオンの分も出すね。")];
-  return run.node % 3 === 1
-    ? [
-        a("あ、頼まれた薬草。任せて！　あの葉なら、すぐ見分けられるから。", "smile"),
-        l("包みはここに置くぞ。採れたら入れてくれ。"),
-      ]
-    : [l("薬草の包み、荷物の上に置いたか？"), a("うん。潰れないように、紐も掛け直したよ。")];
-}
 function towerBanter(run: NonNullable<Squad["run"]>): StoryLine[] {
   if (run.phase === "rest")
     return [a("この石なら乾いてる。座ろう、レオン。"), l("助かる。水を飲んでから行こう。")];
@@ -237,7 +228,6 @@ function legacyRouteBanter(run: Run): StoryLine[] | null {
   if (run.quest === NIGHT_QUEST) return nightBanter(run);
   if (run.quest === RETURN_QUEST) return returnBanter(run);
   if (run.quest === TOWN_QUEST) return townBanter(run);
-  if (run.quest === TRADE_QUEST) return tradeBanter(run);
   return null;
 }
 function affectionBanter(level: number, variant: number): StoryLine[] {
@@ -273,6 +263,7 @@ function coupleBanter(s: State, sq: Squad, now: number): StoryLine[] {
   return affectionBanter(level, variant);
 }
 export function journeyBanter(s: State, sq: Squad, now: number): StoryLine[] {
+  if (sq.run?.quest === TRADE_QUEST) return together(sq.members) ? tradeBanter(s, sq.run) : [];
   const route = routeBanter(sq);
   if (route) return route;
   if (!together(sq.members)) return [];
