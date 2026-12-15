@@ -26,6 +26,7 @@ function harness(name, initialProps, reducedMotion = false) {
     removeEventListener: (_, fn) => listeners.delete(fn),
   };
   const react = {
+    memo: (component) => component,
     useState(initial) {
       const i = cursor++;
       if (!(i in slots)) slots[i] = typeof initial === "function" ? initial() : initial;

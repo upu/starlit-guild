@@ -8,12 +8,21 @@ import {
   GUILD_STOCK_CAP,
   type GuildPlotId,
 } from "./guild-content.ts";
-import { startPlant, startWork, harvestable, harvest, finishWork } from "./guild-production.ts";
+import {
+  plantableCrop,
+  craftableOrder,
+  startPlant,
+  startWork,
+  harvestable,
+  harvest,
+  finishWork,
+} from "./guild-production.ts";
 
+function autoPlants(guild: GuildState, id: GuildPlotId) {
+  return guild.roles[plotRole(id)] && guild.plots[id].replant !== false;
+}
 function restart(s: State, guild: GuildState, at: number) {
-  for (const id of guildPlots)
-    if (guild.roles[plotRole(id)] && guild.plots[id].replant !== false)
-      startPlant(s, guild, id, at);
+  for (const id of guildPlots) if (autoPlants(guild, id)) startPlant(s, guild, id, at);
   startWork(s, guild, at);
 }
 function nextProduction(s: State, guild: GuildState) {
@@ -34,6 +43,22 @@ function nextProduction(s: State, guild: GuildState) {
     events.push({ id: "workbench", at: work.batch.readyAt });
   }
   return events.sort((a, b) => a.at - b.at).at(0);
+}
+// A queued job can restart as soon as supplies or a caretaker become available.
+export function idleClockUpdate(s: State, now: number): State | null {
+  if (s.squads.some((squad) => squad.run)) return null;
+  const updatedAt = Math.max(s.updatedAt, now);
+  const guild = s.guild;
+  if (!guild || !guildUnlocked(s) || !Number.isFinite(now)) return { ...s, updatedAt };
+  const lastAt = Math.max(guild.lastAt, now);
+  if (
+    guildPlots.some((id) => autoPlants(guild, id) && plantableCrop(s, guild, id)) ||
+    craftableOrder(s, guild)
+  )
+    return null;
+  const event = nextProduction(s, guild);
+  if (event && event.at <= lastAt) return null;
+  return { ...s, updatedAt, guild: { ...guild, lastAt } };
 }
 // Mutates only the guild and its stock. Adventure clocks are advanced separately.
 export function settleGuild(s: State, now: number) {

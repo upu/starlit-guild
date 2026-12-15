@@ -2,7 +2,7 @@
 import { localId } from "@/lib/local-id";
 import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
-import { initialState, settleOnScreen, skipTo, type State } from "@/lib/game";
+import { idleClockUpdate, initialState, settleOnScreen, skipTo, type State } from "@/lib/game";
 import { parseBundle, type Profile, type SaveBundle } from "@/lib/save-format";
 import { journeyNotice } from "@/lib/journey";
 import { sound, soundEvents } from "@/lib/sound";
@@ -111,7 +111,8 @@ export function useLocalPersistence(state: LocalGameState) {
   const publish = useCallback(
     (bundle: SaveBundle) => {
       currentRef.current = bundle;
-      setBundle({ ...bundle });
+      // Keep the rendered profile stable when only the live save clocks advance.
+      setBundle({ ...bundle, profiles: bundle.profiles.map((profile) => ({ ...profile })) });
     },
     [currentRef, setBundle],
   );
@@ -133,13 +134,21 @@ export function useLocalPersistence(state: LocalGameState) {
 }
 export type LocalPersistence = ReturnType<typeof useLocalPersistence>;
 
+function idleClockChanged(before: State, now: number) {
+  if (Math.floor(before.updatedAt / 1000) !== Math.floor(now / 1000)) return true;
+  // Keep the original tick precision at the end of a five-second item notice.
+  return before.log.some(
+    ({ consumable, at }) => consumable && before.updatedAt < at + 5000 && now >= at + 5000,
+  );
+}
+
 // The game advances only while it is on screen. `advance` plays the time since the last tick;
 // `resume` is for coming back (load, returning to the page, switching or restoring a record)
 // and skips the time spent away, so nothing progresses off screen.
 export function useLocalAdvance(state: LocalGameState, publish: LocalPersistence["publish"]) {
   const { currentRef, ownerRef, setClock, setError } = state;
   const update = useCallback(
-    (now: number, next: (state: State, now: number) => State) => {
+    (now: number, resume: boolean) => {
       const bundle = currentRef.current;
       if (!bundle || !ownerRef.current) return;
       const profile = bundle.profiles.find((item) => item.id === bundle.active);
@@ -147,8 +156,14 @@ export function useLocalAdvance(state: LocalGameState, publish: LocalPersistence
         setError("選択中の記録を読み込めません。セーブ画面から別の記録を選んでください。");
         return;
       }
-      const before = profile.state,
-        after = next(before, now);
+      const before = profile.state;
+      const idle = !resume && idleClockUpdate(before, now);
+      if (idle) {
+        profile.state = idle;
+        if (idleClockChanged(before, now)) setClock(now);
+        return;
+      }
+      const after = resume ? skipTo(before, now) : settleOnScreen(before, now);
       profile.state = after;
       celebrate(before, after);
       if (document.visibilityState === "visible") {
@@ -171,13 +186,13 @@ export function useLocalAdvance(state: LocalGameState, publish: LocalPersistence
   return {
     advance: useCallback(
       (now: number) => {
-        update(now, settleOnScreen);
+        update(now, false);
       },
       [update],
     ),
     resume: useCallback(
       (now: number) => {
-        update(now, skipTo);
+        update(now, true);
       },
       [update],
     ),

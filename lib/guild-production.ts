@@ -16,12 +16,18 @@ export function takeMaterial(s: State, guild: GuildState, id: string, count: num
   if (id === "herbs") s.herbs -= count;
   else guild.materials[id] = (guild.materials[id] ?? 0) - count;
 }
-export function startPlant(s: State, guild: GuildState, id: GuildPlotId, at: number) {
+export function plantableCrop(s: State, guild: GuildState, id: GuildPlotId) {
   if (!openGuildPlots.includes(id)) return;
   const plot = guild.plots[id],
     crop = guildCrops.find((item) => item.id === plot.crop);
   if (!crop || plot.batch || guildStock(s, crop.seed) < 1) return;
-  const hero = guild.roles[plotRole(id)],
+  return crop;
+}
+export function startPlant(s: State, guild: GuildState, id: GuildPlotId, at: number) {
+  const crop = plantableCrop(s, guild, id);
+  if (!crop) return;
+  const plot = guild.plots[id],
+    hero = guild.roles[plotRole(id)],
     expert = hero === "aria" || hero === "lico";
   const bonus = hero ? (expert ? 2 : 1) : 0,
     level = guildLevel(guild.cultivation);
@@ -33,7 +39,7 @@ export function startPlant(s: State, guild: GuildState, id: GuildPlotId, at: num
     quantity: crop.yield + bonus + level - 1,
   };
 }
-export function startWork(s: State, guild: GuildState, at: number) {
+export function craftableOrder(s: State, guild: GuildState) {
   const work = guild.work,
     hero = guild.roles.workbench;
   if (!work || work.batch || !hero || work.remaining === 0) return;
@@ -43,6 +49,12 @@ export function startWork(s: State, guild: GuildState, at: number) {
   const level = guildLevel(guild.crafting),
     quantity = level;
   if ((s.consumables?.items[recipe.output] ?? 0) + quantity > GUILD_STOCK_CAP) return;
+  return { work, hero, recipe, level, quantity };
+}
+export function startWork(s: State, guild: GuildState, at: number) {
+  const order = craftableOrder(s, guild);
+  if (!order) return;
+  const { work, hero, recipe, level, quantity } = order;
   for (const [id, count] of Object.entries(recipe.ingredients)) takeMaterial(s, guild, id, count);
   const steep = recipe.steepMinutes ?? 0;
   const minutes =

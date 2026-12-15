@@ -33,6 +33,7 @@ function harness(overrides = {}, { withArt = false, selection = null } = {}) {
     ...overrides,
   };
   const react = {
+    memo: (component) => component,
     useState(initial) {
       const i = cursor++;
       if (!(i in slots)) slots[i] = typeof initial === "function" ? initial() : initial;

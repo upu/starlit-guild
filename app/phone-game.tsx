@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useGameMusic } from "./use-game-music";
 import { useJourneyHints } from "./use-journey-hints";
 import { useInstallPrompt } from "./install-guide";
@@ -169,11 +169,15 @@ function usePhoneContext(game: Game) {
 type PhoneContext = ReturnType<typeof usePhoneContext>;
 type PhoneAct = (action: Action, onSuccess?: (state: State) => void, current?: State) => boolean;
 
-function phoneStoryActions(context: PhoneContext) {
-  const openStory = (story: Story) => {
-    context.setReading({ story, fromLibrary: context.sheet === "stories" });
-    context.setSheet("story");
-  };
+function usePhoneStoryActions(context: PhoneContext) {
+  const { setReading, setSheet, sheet } = context;
+  const openStory = useCallback(
+    (story: Story) => {
+      setReading({ story, fromLibrary: sheet === "stories" });
+      setSheet("story");
+    },
+    [setReading, setSheet, sheet],
+  );
   const act: PhoneAct = (input, onSuccess, current = context.s) => {
     const action = startAction(input),
       departure = departureStory(current, action);
@@ -279,7 +283,7 @@ function phoneNavigationActions(
 
 function usePhoneGameModel(game: Game): PhoneFrameModel {
   const context = usePhoneContext(game),
-    story = phoneStoryActions(context),
+    story = usePhoneStoryActions(context),
     questActions = phoneQuestActions(context, story.act),
     navigation = phoneNavigationActions(context, story.act, questActions.openQuests);
   const sheetModel: SheetModel = {

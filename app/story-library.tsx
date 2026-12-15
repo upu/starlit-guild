@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { memo, useState } from "react";
 import { BookOpen, ChevronDown, ChevronRight } from "lucide-react";
 import type { State } from "@/lib/game";
 import { questChapter, questChapters, type QuestChapter } from "@/lib/quest-navigation";
@@ -92,7 +92,7 @@ function memoryChapterSelector(
   );
 }
 
-export function StoryLibrary({
+export const StoryLibrary = memo(function StoryLibrary({
   state,
   onOpen,
   initialStory,
@@ -135,4 +135,4 @@ export function StoryLibrary({
       {memoryEntries(items, read, onOpen)}
     </div>
   );
-}
+});
