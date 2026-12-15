@@ -1,4 +1,5 @@
 import { consumableNotice } from "@/lib/consumable-effects";
+import { tradeExchanges } from "@/lib/trade-banter";
 import { journeyBanter } from "@/lib/stories";
 import {
   chapterFourBattleBanter,
@@ -71,7 +72,7 @@ export function AdventureBanter({
       context={context}
       preserveInterrupted={preserveInterrupted}
       notice={notice}
-      retain={retainsBanter(m, (active && quest === "berne-restoration") || recordsWaiting)}
+      retain={retainsBanter(m, lines, (active && quest === "berne-restoration") || recordsWaiting)}
       paused={banterPaused(m, visualLoading, restoration.waiting)}
       concealed={visualLoading}
       onCurrentLine={reportLine}
@@ -148,7 +149,8 @@ function adventureLines(
 function banterPaused(model: PhoneFrameModel, visualLoading: boolean, waiting: boolean) {
   return visualLoading || !!model.sheet || (!!model.ending && !waiting) || !model.ready;
 }
-function retainsBanter(model: PhoneFrameModel, restoration: boolean) {
+function retainsBanter(model: PhoneFrameModel, lines: StoryLine[], restoration: boolean) {
+  if (tradeExchanges.herbs.includes(lines)) return true;
   return (
     restoration ||
     (!!model.run && !!(chapterFourBattleBanter(model.run) || pumpetyBattleBanter(model.run)))

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { allQuests, heroes, initialState } from "../lib/game.ts";
+import { tradeExchanges } from "../lib/trade-banter.ts";
 import { idleBanter } from "../lib/idle-banter.ts";
 import { originalCharacters } from "../lib/original-characters.ts";
 import { storyStages } from "../lib/prologue.ts";
@@ -134,6 +135,9 @@ test("each stage preserves its two scenes and every still reveal", () => {
 });
 
 test("stage files include every route banter variant from runtime", () => {
+  const trade = stageBlock(readGenerated(chapterPath(storyStages[0])), storyStages[0]);
+  for (const lines of Object.values(tradeExchanges).flat())
+    assert.ok(trade.includes(lines.map(formatLine).join("\n\n")));
   for (const stage of storyStages) {
     const content = stageBlock(readGenerated(chapterPath(stage)), stage);
     const state = initialState(0);
@@ -196,7 +200,8 @@ test("every scene and route has a checked editing source", () => {
     assert.equal(sourceForStory(byId.get(id)).file, file, id);
   }
   for (const [quest, file] of [
-    [storyStages[0].quest, "lib/stories.ts"],
+    [storyStages[0].quest, "lib/trade-banter.ts"],
+    [storyStages[1].quest, "lib/stories.ts"],
     [storyStages[7].quest, "lib/waterway-banter.ts"],
     [storyStages[9].quest, "lib/chapter-two.ts"],
     [storyStages[18].quest, "lib/chapter-three-banter.ts"],

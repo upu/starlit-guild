@@ -86,6 +86,7 @@ export function validateStorySources(stories) {
 
 const waterwayQuests = new Set([WATERWAY_QUEST, RESTORATION_QUEST, MOSS_QUEST]);
 export function sourceForStageBanter(quest) {
+  if (quest === "village-trade") return { file: "lib/trade-banter.ts", hint: "tradeBanter()" };
   if (chapterFourStages.some((stage) => stage.quest === quest))
     return { file: "lib/chapter-four-banter.ts", hint: "chapterFourBanter()" };
   if (chapterThreeStages.some((stage) => stage.quest === quest))
