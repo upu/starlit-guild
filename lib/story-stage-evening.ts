@@ -26,17 +26,17 @@ const departure = evening("town-exit", [
     luggage: true,
   },
   {
-    description: "レオンが村へ続く道を示して頷く。",
-    actors: pair(28, 56, {}, { pose: "offer", reaction: "nod" }),
+    description: "レオンがアリアの包みを見て、布を引き取ろうと手を差し出す。",
+    actors: pair(28, 56, {}, { pose: "offer" }),
     luggage: true,
   },
   {
-    description: "アリアが自分の荷を見て、布を預かったままでよいか尋ねる。",
+    description: "アリアが荷車の袋に目をやり、口が閉まるのか尋ねる。",
     actors: pair(28, 56, { pose: "think" }),
     luggage: true,
   },
   {
-    description: "レオンが包み直した帰りの荷を示す。",
+    description: "レオンが袋の口を示す。",
     actors: pair(28, 56, { pose: "think" }, { pose: "offer" }),
     luggage: true,
   },
@@ -52,7 +52,7 @@ const departure = evening("town-exit", [
     bundleMode: "carried",
   },
   {
-    description: "レオンがアリアに礼を言い、荷車の引き手へ回る。",
+    description: "レオンが分かれ道まで布を預け、荷車の引き手へ回る。",
     actors: pair(42, 81, {}, { pose: "offer" }),
     luggage: false,
     bundleMode: "carried",
@@ -127,7 +127,7 @@ const returning = evening("meeting-dusk", [
     luggage: true,
   },
   {
-    description: "アリアが予備の包みを見て笑い、レオンも笑い返す。",
+    description: "アリアが次は先に来ると言って笑い、レオンも笑い返す。",
     actors: pair(32, 81, { pose: "tease" }, { pose: "tease" }),
     luggage: true,
   },
