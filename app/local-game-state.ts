@@ -108,28 +108,36 @@ export type LocalGameState = ReturnType<typeof useLocalGameState>;
 
 export function useLocalPersistence(state: LocalGameState) {
   const { currentRef, ownerRef, setBundle, setSaved, setError } = state;
+  // Clock-only ticks update the live profile without publishing new game content.
+  const pendingSave = useRef(false);
   const publish = useCallback(
     (bundle: SaveBundle) => {
       currentRef.current = bundle;
+      pendingSave.current = true;
       // Keep the rendered profile stable when only the live save clocks advance.
       setBundle({ ...bundle, profiles: bundle.profiles.map((profile) => ({ ...profile })) });
     },
     [currentRef, setBundle],
   );
-  const persist = useCallback(() => {
-    const bundle = currentRef.current;
-    if (!bundle || !ownerRef.current) return;
-    try {
-      bundle.serial++;
-      localStorage.setItem(SAVE_KEY, JSON.stringify(bundle));
-      setSaved(Date.now());
-      setError("");
-    } catch {
-      setError(
-        "端末に保存できません。空き容量を確認し、セーブ画面からファイルを保管してください。",
-      );
-    }
-  }, [currentRef, ownerRef, setError, setSaved]);
+  const persist = useCallback(
+    (mode: "periodic" | "immediate" = "immediate") => {
+      const bundle = currentRef.current;
+      if (!bundle || !ownerRef.current || (mode === "periodic" && !pendingSave.current)) return;
+      try {
+        bundle.serial++;
+        localStorage.setItem(SAVE_KEY, JSON.stringify(bundle));
+        pendingSave.current = false;
+        setSaved(Date.now());
+        setError("");
+      } catch {
+        pendingSave.current = true;
+        setError(
+          "端末に保存できません。空き容量を確認し、セーブ画面からファイルを保管してください。",
+        );
+      }
+    },
+    [currentRef, ownerRef, setError, setSaved],
+  );
   return { publish, persist };
 }
 export type LocalPersistence = ReturnType<typeof useLocalPersistence>;
@@ -142,10 +150,26 @@ function idleClockChanged(before: State, now: number) {
   );
 }
 
+function announceProgress(before: State, after: State, now: number) {
+  celebrate(before, after);
+  if (document.visibilityState === "visible") {
+    const recent = after.squads
+      .flatMap((squad) => squad.run?.events || [])
+      .filter(
+        (event) =>
+          event.at > before.updatedAt &&
+          now - event.at < 350 &&
+          !["assist", "move", "rest"].includes(event.kind),
+      );
+    soundEvents(recent);
+    if (after.clears > before.clears) sound("clear");
+  }
+}
+
 // The game advances only while it is on screen. `advance` plays the time since the last tick;
 // `resume` is for coming back (load, returning to the page, switching or restoring a record)
 // and skips the time spent away, so nothing progresses off screen.
-export function useLocalAdvance(state: LocalGameState, publish: LocalPersistence["publish"]) {
+export function useLocalAdvance(state: LocalGameState, { publish, persist }: LocalPersistence) {
   const { currentRef, ownerRef, setClock, setError } = state;
   const update = useCallback(
     (now: number, resume: boolean) => {
@@ -165,23 +189,12 @@ export function useLocalAdvance(state: LocalGameState, publish: LocalPersistence
       }
       const after = resume ? skipTo(before, now) : settleOnScreen(before, now);
       profile.state = after;
-      celebrate(before, after);
-      if (document.visibilityState === "visible") {
-        const recent = after.squads
-          .flatMap((squad) => squad.run?.events || [])
-          .filter(
-            (event) =>
-              event.at > before.updatedAt &&
-              now - event.at < 350 &&
-              !["assist", "move", "rest"].includes(event.kind),
-          );
-        soundEvents(recent);
-        if (after.clears > before.clears) sound("clear");
-      }
-      setClock(now);
       publish(bundle);
+      if (after.clears > before.clears) persist();
+      announceProgress(before, after, now);
+      setClock(now);
     },
-    [currentRef, ownerRef, publish, setClock, setError],
+    [currentRef, ownerRef, persist, publish, setClock, setError],
   );
   return {
     advance: useCallback(
