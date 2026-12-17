@@ -29,7 +29,9 @@ export function createGameDispatch(context: GameContext) {
       const profile = bundle.profiles.find((item) => item.id === bundle.active);
       if (!profile) throw Error("選択中の記録を読み込めません。");
       const before = profile.state;
-      profile.state = act(before, action, Date.now());
+      const now = Date.now();
+      profile.state = act(before, action, now);
+      context.setClock(now);
       context.publish(bundle);
       context.persist();
       celebrate(before, profile.state);

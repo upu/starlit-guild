@@ -21,7 +21,8 @@ const code = compile("../app/use-local-game.ts"),
   stateCode = compile("../app/local-game-state.ts"),
   lifecycleCode = compile("../app/local-game-lifecycle.ts"),
   actionsCode = compile("../app/local-game-actions.ts");
-function harness(testToolsEnabled, initialBundle) {
+function harness(testToolsEnabled, initialBundle, engine = game) {
+  const feedback = [];
   let now = 1000,
     writes = 0,
     requests = 0;
@@ -52,8 +53,14 @@ function harness(testToolsEnabled, initialBundle) {
       useCallback: (fn) => fn,
       useEffect: (fn) => effects.push(fn),
     },
-    sonner: { toast: { success: () => {}, error: () => {}, info: () => {} } },
-    "@/lib/game": game,
+    sonner: {
+      toast: {
+        success: (title, options) => feedback.push([title, options?.description]),
+        error: () => {},
+        info: () => {},
+      },
+    },
+    "@/lib/game": engine,
     "@/lib/save-format": format,
     "@/lib/journey": journey,
     "@/lib/backup-api": backupApi,
@@ -63,8 +70,8 @@ function harness(testToolsEnabled, initialBundle) {
     "@/lib/local-id": localIds,
     "@/lib/sound": {
       setSound: () => {},
-      sound: () => {},
-      soundEvents: () => {},
+      sound: (kind) => feedback.push(kind),
+      soundEvents: (events) => feedback.push(...events.map((event) => event.id)),
       unlockSound: () => {},
     },
   };
@@ -118,6 +125,7 @@ function harness(testToolsEnabled, initialBundle) {
   const key = exports.SAVE_KEY;
   return {
     hook,
+    feedback,
     key,
     data,
     timers,
@@ -316,4 +324,31 @@ test("even a short time away is skipped, so returning never plays time off scree
   assert.equal(after.squads[0].run.hits, shifted.hits);
   assert.deepEqual(after.squads[0].run.health, shifted.health);
   assert.equal(after.gold, before.gold);
+});
+
+test("idle ticks, combat, suspension and completion keep the same saves, sounds and notices", () => {
+  const bundle = harness().read();
+  const reference = harness(false, bundle, { ...game, idleClockUpdate: () => null });
+  const optimized = harness(false, bundle);
+  for (const h of [reference, optimized]) {
+    const tick = h.timers.find(({ ms }) => ms === 200).fn;
+    for (let t = 1200; t <= 2600; t += 200) {
+      h.setNow(t);
+      tick();
+    }
+    h.setNow(2650);
+    h.hook.dispatch({ type: "start", id: "village-trade", readDeparture: true, value: false });
+    for (let t = 2800; t <= 180000; t += 200) {
+      h.setNow(t);
+      if (t === 20000) h.visibility("hidden");
+      if (t === 26000) h.visibility("visible");
+      if (t < 30000 || t >= 36000) tick();
+    }
+    h.pagehide();
+  }
+  assert.equal(optimized.read().profiles[0].state.clears, 1);
+  assert.ok(optimized.feedback.some((item) => Array.isArray(item)));
+  assert.ok(optimized.feedback.some((item) => typeof item === "string" && item.includes("-hit-")));
+  assert.deepEqual(optimized.feedback, reference.feedback);
+  assert.deepEqual(optimized.read(), reference.read());
 });

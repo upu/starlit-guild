@@ -63,6 +63,7 @@ function harness(initialState) {
     "@/lib/chapter-three": chapterThree,
     "@/lib/techniques": techniques,
     react: {
+      useCallback: (fn) => fn,
       useRef(initial) {
         const i = cursor++;
         if (!(i in slots)) slots[i] = { current: initial };

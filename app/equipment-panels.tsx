@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { memo, useState } from "react";
 import { CharacterEquipment, EquipmentSlotPanel } from "./character-loadout";
 import { ConsumableBag, ConsumableDetails } from "./consumable-panels";
 import Image from "next/image";
@@ -65,7 +65,7 @@ export function ResourcesGrid({ state: s }: { state: State }) {
     </div>
   );
 }
-function EquipmentBag({ state: s }: { state: State }) {
+const EquipmentBag = memo(function EquipmentBag(s: Pick<State, "inventory">) {
   const inventory = inventoryOf(s);
   return (
     <section className="bag-section">
@@ -94,14 +94,14 @@ function EquipmentBag({ state: s }: { state: State }) {
       </div>
     </section>
   );
-}
+});
 export function InventoryPanel({ state: s }: { state: State }) {
   const important = storyItems(s);
   return (
     <div className="bag-content">
       <ResourcesGrid state={s} />
       <ConsumableBag state={s} />
-      <EquipmentBag state={s} />
+      <EquipmentBag inventory={s.inventory} />
       <section className="bag-section">
         <h3>大事なもの・預かり品</h3>
         {important.length === 0 ? (

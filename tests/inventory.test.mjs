@@ -10,6 +10,7 @@ const exports = evaluateSourceModule(
   compileSourceModule("../app/equipment-panels.tsx", import.meta.url),
   {
     react: {
+      memo: (component) => component,
       useState: () => {
         throw new Error("Unexpected useState in ResourcesGrid");
       },

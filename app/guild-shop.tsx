@@ -8,7 +8,7 @@ import { PhaserGuild } from "./phaser-guild";
 import { guildShopSpot } from "@/lib/guild-menu-model";
 import { GuildItemIcon } from "./guild-item-icon";
 
-export function GuildShop({ state, ready, onAction }: GuildProps) {
+export function GuildShop({ state, ready, onAction, now }: GuildProps & { now: number }) {
   const [notice, setNotice] = useState(""),
     [selected, setSelected] = useState(guildProducts[0].id);
   const item = guildProducts.find((product) => product.id === selected) ?? guildProducts[0];
@@ -20,6 +20,7 @@ export function GuildShop({ state, ready, onAction }: GuildProps) {
         <b>{Math.floor(state.gold).toLocaleString("ja-JP")} G</b>
       </div>
       <GuildCatalog
+        now={now}
         state={state}
         selected={selected}
         onSelect={(id) => {
@@ -60,17 +61,19 @@ export function GuildShop({ state, ready, onAction }: GuildProps) {
 }
 
 function GuildCatalog({
+  now,
   state,
   selected,
   onSelect,
 }: {
+  now: number;
   state: GuildProps["state"];
   selected: string;
   onSelect: (id: string) => void;
 }) {
   return (
     <div className="guild-shelf-scene" role="group" aria-label="種と材料の商品一覧">
-      <PhaserGuild state={state} now={state.updatedAt} site="shop" selected={selected} />
+      <PhaserGuild state={state} now={now} site="shop" selected={selected} />
       {guildProducts.map((product, index) => {
         const point = guildShopSpot(index);
         return (
