@@ -133,7 +133,7 @@ function startTimers(context: LifecycleContext) {
       if (document.visibilityState === "visible") context.advance(Date.now());
     }, 200),
     disk = setInterval(() => {
-      if (document.visibilityState === "visible") context.persist();
+      if (document.visibilityState === "visible") context.persist("periodic");
     }, 1000),
     heartbeat = setInterval(() => {
       if (document.visibilityState === "visible") acquireSafely(context);

@@ -27,7 +27,7 @@ export { SAVE_KEY };
 export function useLocalGame(testToolsEnabled = false) {
   const state = useLocalGameState(),
     persistence = useLocalPersistence(state),
-    clock = useLocalAdvance(state, persistence.publish),
+    clock = useLocalAdvance(state, persistence),
     context = { ...state, ...persistence, ...clock },
     backup = useBackup(state, persistence),
     refreshCopies = useRefreshCopies(state);
