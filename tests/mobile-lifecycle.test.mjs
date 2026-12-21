@@ -24,6 +24,7 @@ const code = compile("../app/use-local-game.ts"),
 function harness(testToolsEnabled, initialBundle, engine = game) {
   const feedback = [];
   let now = 1000,
+    quotaExceeded = false,
     writes = 0,
     requests = 0;
   const data = new Map(),
@@ -36,6 +37,7 @@ function harness(testToolsEnabled, initialBundle, engine = game) {
   const storage = {
     getItem: (key) => data.get(key) ?? null,
     setItem: (key, value) => {
+      if (quotaExceeded && key === exports.SAVE_KEY) throw new Error("QuotaExceededError");
       writes++;
       data.set(key, value);
     },
@@ -139,6 +141,11 @@ function harness(testToolsEnabled, initialBundle, engine = game) {
       doc.visibilityState = value;
       docEvents.get("visibilitychange")();
     },
+    fire: (ms) => timers.find((timer) => timer.ms === ms).fn(),
+    setQuotaExceeded: (value) => {
+      quotaExceeded = value;
+    },
+    storageEvent: (key, newValue) => winEvents.get("storage")({ key, newValue }),
     pagehide: () => winEvents.get("pagehide")(),
   };
 }
@@ -351,4 +358,135 @@ test("idle ticks, combat, suspension and completion keep the same saves, sounds 
   assert.ok(optimized.feedback.some((item) => typeof item === "string" && item.includes("-hit-")));
   assert.deepEqual(optimized.feedback, reference.feedback);
   assert.deepEqual(optimized.read(), reference.read());
+});
+
+test("idle clocks skip periodic writes across profiles but hiding still checkpoints the active clock", () => {
+  const h = harness();
+  h.hook.createProfile();
+  const before = h.read(),
+    writes = h.writes();
+  for (let i = 1; i <= 50; i++) {
+    h.setNow(1000 + 200 * i);
+    h.fire(200);
+    if (i % 5 === 0) h.fire(1000);
+  }
+  assert.equal(h.writes(), writes);
+  assert.deepEqual(h.read(), before);
+  h.visibility("hidden");
+  assert.equal(h.read().profiles[1].state.updatedAt, 11000);
+  assert.deepEqual(h.read().profiles[0], before.profiles[0]);
+});
+
+test("a purchase, equipment change and restored copy survive immediate reload and profile switches", () => {
+  const b = harness().read();
+  b.profiles[0].state = game.testState(1000, 37, 40, 100000);
+  const h = harness(false, b);
+  assert.ok(h.hook.dispatch({ type: "buy", id: "ash-bow" }));
+  const bought = harness(false, h.read());
+  assert.equal(bought.read().profiles[0].state.inventory.items["ash-bow"], 1);
+  assert.ok(bought.hook.dispatch({ type: "equip", hero: "aria", slot: "weapon", id: "ash-bow" }));
+  const worn = harness(false, bought.read());
+  const equipped = worn.read().profiles[0];
+  assert.equal(equipped.state.inventory.equipped.aria.weapon, "ash-bow");
+  worn.hook.restoreCopy(b.profiles[0]);
+  const restored = harness(false, worn.read());
+  assert.notEqual(restored.read().active, equipped.id);
+  assert.deepEqual(restored.read().profiles[0], equipped);
+  assert.deepEqual(restored.read().profiles[1].state, b.profiles[0].state);
+  restored.hook.switchProfile(equipped.id);
+  assert.equal(harness(false, restored.read()).read().active, equipped.id);
+});
+
+test("progress saves every second and a completed quest survives reload before the next disk timer", () => {
+  const h = harness();
+  assert.ok(
+    h.hook.dispatch({ type: "start", id: "village-trade", readDeparture: true, value: false }),
+  );
+  const serial = h.read().serial;
+  for (let t = 1200; t <= 2000; t += 200) {
+    h.setNow(t);
+    h.fire(200);
+  }
+  h.fire(1000);
+  assert.equal(h.read().serial, serial + 1);
+  assert.equal(h.read().profiles[0].state.updatedAt, 2000);
+  for (let t = 2200; t <= 180000 && !h.read().profiles[0].state.clears; t += 200) {
+    h.setNow(t);
+    h.fire(200);
+  }
+  const completed = h.read();
+  assert.equal(completed.profiles[0].state.done["village-trade"], 1);
+  assert.deepEqual(harness(false, completed).read().profiles, completed.profiles);
+  h.fire(1000);
+  assert.equal(h.read().serial, completed.serial);
+});
+
+test("a quota failure remains pending through idle ticks and retries the latest changes", () => {
+  const h = harness();
+  const before = h.read();
+  h.setQuotaExceeded(true);
+  h.hook.toggleSound(false);
+  h.hook.createProfile();
+  h.fire(1000);
+  assert.deepEqual(h.read(), before);
+  h.setQuotaExceeded(false);
+  h.setNow(2000);
+  h.fire(200);
+  h.fire(1000);
+  const saved = h.read();
+  assert.equal(saved.sound, false);
+  assert.equal(saved.profiles.length, 2);
+  assert.ok(saved.serial > before.serial);
+  h.fire(1000);
+  assert.deepEqual(h.read(), saved);
+});
+
+test("losing the lease prevents pending progress from overwriting the new owner's save", () => {
+  const h = harness();
+  h.hook.dispatch({ type: "start", id: "village-trade" });
+  h.setNow(1400);
+  h.fire(200);
+  const lease = h.key + "-tab";
+  h.data.set(lease, JSON.stringify({ id: "other", until: 9999 }));
+  h.storageEvent(lease, h.data.get(lease));
+  const newer = h.read();
+  newer.serial++;
+  newer.profiles[0].state.gold += 100;
+  h.data.set(h.key, JSON.stringify(newer));
+  h.storageEvent(h.key, h.data.get(h.key));
+  h.fire(1000);
+  h.pagehide();
+  assert.deepEqual(h.read(), newer);
+  h.hook.takeOver();
+  assert.equal(h.read().profiles[0].state.gold, newer.profiles[0].state.gold);
+  assert.ok(h.read().serial > newer.serial);
+});
+
+test("harvest becomes pending even when the following tick only updates clocks", () => {
+  const b = harness().read();
+  let s = game.testState(1000, 37, 40, 100000);
+  for (const action of [
+    { type: "guildBuy", id: "herb-seed", quantity: 10 },
+    { type: "guildPlant", id: "linde-1", name: "herb" },
+    { type: "guildAssign", id: "linde", hero: "aria" },
+  ])
+    s = game.act(s, action, 1000);
+  b.profiles[0].state = s;
+  const h = harness(false, b),
+    initial = h.read(),
+    deadline = s.guild.plots["linde-1"].batch.readyAt;
+  h.setNow(deadline - 200);
+  h.fire(200);
+  h.fire(1000);
+  assert.equal(h.read().serial, initial.serial);
+  h.setNow(deadline);
+  h.fire(200);
+  h.setNow(deadline + 200);
+  h.fire(200);
+  h.fire(1000);
+  const saved = h.read();
+  assert.ok(saved.profiles[0].state.herbs > s.herbs);
+  assert.equal(saved.serial, initial.serial + 1);
+  h.fire(1000);
+  assert.equal(h.read().serial, saved.serial);
 });
