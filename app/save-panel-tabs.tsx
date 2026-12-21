@@ -4,6 +4,7 @@ import { Download, Upload, Volume2 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
 import { QuestProgressionSetting } from "./quest-progression-setting";
+import { AdventurePowerSetting } from "./adventure-power-setting";
 import { MusicSettings } from "./music-settings";
 import { SaveCloudPanel } from "./save-cloud-panel";
 import { RecordsSection, SaveCapacityNote } from "./save-records";
@@ -52,6 +53,7 @@ function SettingsPanel({
         }}
         disabled={game.otherTab}
       />
+      <AdventurePowerSetting />
       <MusicSettings music={music} disabled={game.otherTab} />
       <label className="switch-row">
         <span>
