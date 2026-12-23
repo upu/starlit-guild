@@ -1,3 +1,4 @@
+import { adventureFpsLimit, watchPowerSaving } from "../adventure-power";
 import type Phaser from "phaser";
 import type { AdventureBridge, AdventureRenderer, RuntimeState } from "./renderer-session";
 import { ChapterRoadPainter, chapterRoadAssets } from "./chapter-road-painter";
@@ -63,18 +64,12 @@ function sceneClass(
   };
 }
 
-function createPhaserGame(
-  parent: HTMLElement,
-  scene: Phaser.Scene,
-  engine: typeof Phaser,
-  width: number,
-  height: number,
-) {
+function createPhaserGame(parent: HTMLElement, scene: Phaser.Scene, engine: typeof Phaser) {
   return new engine.Game({
     type: engine.AUTO,
     parent,
-    width,
-    height,
+    width: Math.max(1, parent.clientWidth),
+    height: Math.max(1, parent.clientHeight),
     backgroundColor: "#193d30",
     banner: false,
     antialias: true,
@@ -85,7 +80,7 @@ function createPhaserGame(
     audio: { noAudio: true },
     input: { keyboard: false },
     scale: { mode: engine.Scale.NONE, expandParent: false },
-    fps: { target: 60 },
+    fps: { target: 60, limit: adventureFpsLimit() },
     scene,
   });
 }
@@ -112,14 +107,13 @@ export function createAdventureGame(
     if (runtime.reduced && runtime.created) scene.stopMotion();
   };
   motion.addEventListener("change", onMotion);
-  const width = Math.max(1, parent.clientWidth),
-    height = Math.max(1, parent.clientHeight);
   try {
-    game = createPhaserGame(parent, scene, engine, width, height);
+    game = createPhaserGame(parent, scene, engine);
   } catch (error) {
     motion.removeEventListener("change", onMotion);
     throw error;
   }
+  const unsubscribe = watchPowerSaving(() => game.loop.setFPSLimit(adventureFpsLimit()));
   const contextLost = () => {
     if (!runtime.disposed) bridge.status("error");
   };
@@ -136,13 +130,14 @@ export function createAdventureGame(
       if (runtime.created && !runtime.paused) game.scale.updateBounds();
     },
     setPaused(value) {
-      if (runtime.paused === value && !value) return;
+      if (runtime.paused === value) return;
       runtime.paused = value;
       syncPause();
     },
     destroy() {
       if (runtime.disposed) return;
       runtime.disposed = true;
+      unsubscribe();
       motion.removeEventListener("change", onMotion);
       game.canvas.removeEventListener("webglcontextlost", contextLost);
       game.destroy(true, false);

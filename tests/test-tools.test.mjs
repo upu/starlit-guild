@@ -30,6 +30,7 @@ function load(file, modules) {
 }
 
 function loadSavePanel(modules) {
+  modules["./adventure-power-setting"] = { AdventurePowerSetting: () => null };
   modules["./discord-link"] = { DiscordCommunity: () => null };
   modules["./save-test-controls"] = load("../app/save-test-controls.tsx", modules);
   modules["./save-records"] = load("../app/save-records.tsx", modules);
