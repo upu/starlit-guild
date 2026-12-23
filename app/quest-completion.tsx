@@ -1,6 +1,7 @@
 "use client";
+import { JourneyLight } from "./journey-light";
 import { useState } from "react";
-import { BadgeCheck, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -16,7 +17,7 @@ import { StoryHeading } from "./story-heading";
 function clearCard(questName: string, ready: boolean, onClick: () => void) {
   return (
     <button className="quest-clear-card" disabled={!ready} onClick={onClick}>
-      <BadgeCheck size={64} strokeWidth={1.3} />
+      <JourneyLight />
       <strong>クエストクリア</strong>
       <span>{questName}</span>
       <small>

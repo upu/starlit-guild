@@ -30,7 +30,7 @@ function bookSheet(m: SheetModel): SheetView | null {
             }}
           >
             <Lightbulb size={20} />
-            <span>ヒント</span>
+            <span>ヒント{m.hints.unread && " · 未確認"}</span>
             <ChevronRight size={16} />
           </button>
           <button
