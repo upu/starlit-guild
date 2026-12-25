@@ -29,6 +29,11 @@ import { chapterThreeHandoffs, chapterFourHandoff, handoffQuest } from "./phone-
 type RestorationHandoff = ReturnType<typeof useRestorationHandoff>;
 
 function PhoneHeader({ model: m }: { model: PhoneFrameModel }) {
+  const notice = m.game.error
+    ? "セーブを確認してください"
+    : m.hints.unread
+      ? "未確認のヒントがあります"
+      : undefined;
   return (
     <header className={"phone-header" + (m.view === "adventure" ? " phone-header-overlay" : "")}>
       <button
@@ -46,10 +51,20 @@ function PhoneHeader({ model: m }: { model: PhoneFrameModel }) {
           m.setSheet("book");
         }}
         aria-label="旅の手帳：ヒント・思い出・アルバム・設定"
+        aria-describedby={notice ? "handbook-notice" : undefined}
       >
         <Image src="/ui/travel-handbook.png" width={32} height={32} alt="" unoptimized />
-        {(m.game.error || m.hints.unread) && <i className="unread-dot" aria-hidden="true" />}
+        {notice && (
+          <i className="unread-dot" aria-hidden="true">
+            !
+          </i>
+        )}
       </button>
+      {notice && (
+        <span id="handbook-notice" hidden>
+          {notice}
+        </span>
+      )}
     </header>
   );
 }

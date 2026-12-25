@@ -2,6 +2,8 @@
 @import "tw-animate-css";
 @import "../vendor/shadcn-tailwind-4.13.0.css";
 :root {
+  --journey-night: #14243e;
+  --journey-gold: #ffe29e;
   --background: #101d20;
   --foreground: #ede9dc;
   --card: #192a2c;
