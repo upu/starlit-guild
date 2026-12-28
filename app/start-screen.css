@@ -213,3 +213,19 @@ main.start-screen .atmosphere-hearth > i {
     display: none;
   }
 }
+
+.title-constellation {
+  position: absolute;
+  pointer-events: none;
+  right: 10%;
+  top: calc(env(safe-area-inset-top) + 3%);
+  width: min(20%, 38vh, 240px);
+  filter: drop-shadow(0 0 3px #ffd583) drop-shadow(0 0 7px #ffe2a999);
+}
+@media (orientation: portrait) {
+  .title-constellation {
+    top: calc(env(safe-area-inset-top) + 1%);
+    right: 5%;
+    width: min(32%, 17vh);
+  }
+}
