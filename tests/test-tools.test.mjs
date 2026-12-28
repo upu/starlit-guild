@@ -244,3 +244,33 @@ test("test records always follow the story stages", () => {
   assert.equal(beyond.clears, storyStages.length);
   assert.deepEqual(beyond.story.read, every.story.read);
 });
+
+test("title lights the lantern only after all first chapter returns in the active record", () => {
+  const { StartScreen } = load("../app/start-screen.tsx", {
+    "react/jsx-runtime": jsx,
+    "@/lib/prologue": prologue,
+    "next/image": { default: "img" },
+    "./start-screen.css": {},
+    "./scene-atmosphere": { SceneAtmosphere: "sky" },
+    "./app-version": { APP_VERSION: "test" },
+    "./discord-link": { DiscordLink: "link" },
+  });
+  const complete = game.testState(1000, 9, 12, 1000);
+  const visible = (state, ready = true, error = "") =>
+    elements(StartScreen({ state, ready, error, onStart: () => {} })).some(
+      (node) => node.props.className === "title-constellation",
+    );
+  assert.equal(visible(undefined), false);
+  assert.equal(visible(complete, false), false);
+  assert.equal(visible(complete, true, "記録エラー"), false);
+  assert.equal(visible(game.initialState(1000)), false);
+  assert.equal(visible(game.testState(1000, 8, 12, 1000)), false);
+  assert.equal(visible(complete), true);
+  assert.equal(visible(game.testState(1000, 15, 12, 1000)), true);
+  const unread = structuredClone(complete);
+  unread.story.read = unread.story.read.filter((id) => id !== prologue.MOSS_QUEST + "-return");
+  assert.equal(visible(unread), false);
+  const incomplete = structuredClone(complete);
+  delete incomplete.done[prologue.TRADE_QUEST];
+  assert.equal(visible(incomplete), false);
+});

@@ -22,6 +22,7 @@ export default function Game({
       ) : (
         <StartScreen
           ready={game.ready}
+          state={game.profile?.state}
           error={game.error}
           onStart={() => {
             setEntered(true);
