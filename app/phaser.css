@@ -55,7 +55,7 @@
   flex-direction: column;
   gap: 14px;
   padding: 24px;
-  background: #102e2799;
+  background: linear-gradient(var(--journey-night), #102e27dd);
   backdrop-filter: blur(4px);
   font-size: 14px;
   color: #fff0cb;

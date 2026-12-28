@@ -110,7 +110,11 @@ function questOption(
         </span>
         <b>{item.name}</b>
       </span>
-      {selected === item.id && <Check size={19} />}
+      {selected === item.id && (
+        <span className="quest-bookmark" aria-hidden="true">
+          ✦
+        </span>
+      )}
     </button>
   );
 }

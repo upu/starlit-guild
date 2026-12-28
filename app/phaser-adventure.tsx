@@ -1,4 +1,5 @@
 "use client";
+import { JourneyLight } from "./journey-light";
 import { useEffect, useRef, useState } from "react";
 import type { Action } from "@/lib/game";
 import type { AdventureInput } from "@/lib/adventure-presentation";
@@ -144,6 +145,7 @@ export function PhaserAdventure({
       />
       {status !== "ready" && (
         <div className="phaser-loading" role="status">
+          {status === "loading" && <JourneyLight lantern />}
           <span>
             {status === "error" ? "冒険の景色を読み込めませんでした。" : "冒険の景色を支度中…"}
           </span>

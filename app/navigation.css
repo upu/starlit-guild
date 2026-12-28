@@ -90,10 +90,14 @@ button[data-slot="switch"][data-state="checked"] [data-slot="switch-thumb"] {
   position: absolute;
   right: -5px;
   top: -3px;
-  width: 8px;
-  height: 8px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  font: bold 13px/1 sans-serif;
+  color: var(--journey-night);
   border-radius: 50%;
-  background: #e7746c;
+  background: var(--journey-gold);
   box-shadow: 0 0 0 2px #1a322b;
 }
 .phone-game .story-library p {

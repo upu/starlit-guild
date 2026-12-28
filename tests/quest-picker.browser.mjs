@@ -26,7 +26,7 @@ const bundle = await build({
   const profile={id:'fixture',name:'表示確認',test:false,state};
   const game={s:state,ready:true,otherTab:false,profile,bundle:{sound:false,profiles:[profile],active:profile.id},dispatch,copies:[],toggleSound:()=>{}};
   const music={preferences:{enabled:false,volume:50},scene:'camp',setEnabled:()=>{},setVolume:()=>{}};
-  return <main className="phone-game"><div className="phone-dialog quest-dialog fixture" data-slot="dialog-content"><div data-slot="dialog-header"><h2>クエスト</h2></div><SavePanel game={game} music={music}/>{confirmed?<button onClick={()=>setConfirmed('')}>選び直す</button>:<QuestPicker state={state} selected={selected} onSelect={setSelected} onConfirm={setConfirmed} ready onAutoNextChange={value=>dispatch({type:'autoNextQuest',value})}/>}<output>{confirmed}</output></div></main>;
+  return <main className="phone-game"><div className="phone-dialog quest-dialog fixture" data-slot="dialog-content"><div data-slot="dialog-header"><h2>クエスト</h2></div><SavePanel game={game} music={music}/>{confirmed?<button onClick={()=>setConfirmed('')}>選び直す</button>:<QuestPicker state={state} selected={selected} onSelect={setSelected} onConfirm={setConfirmed} ready={!location.search.includes('disabled')} onAutoNextChange={value=>dispatch({type:'autoNextQuest',value})}/>}<output>{confirmed}</output></div></main>;
  }
  createRoot(document.getElementById('root')).render(<App/>);
  `,
@@ -165,9 +165,25 @@ try {
       await confirm.tap();
       assert.equal(await page.locator("output").innerText(), "village-trade");
     }
+    if (width === 390) {
+      await page.goto(`http://127.0.0.1:${server.address().port}/?disabled`);
+      const disabled = page.locator(".quest-option").first();
+      await disabled.waitFor();
+      assert.ok(await disabled.isDisabled());
+      assert.equal(await disabled.evaluate((el) => getComputedStyle(el).borderStyle), "dashed");
+      await page.screenshot({ path: path.join(dir, "disabled.png") });
+    }
     await page.goto(`http://127.0.0.1:${server.address().port}`);
     await page.locator(".quest-options .quest-option").first().waitFor();
     assert.equal(await page.locator(".quest-option").count(), 6);
+    assert.equal(
+      await page.locator('.quest-option[aria-pressed="true"] .quest-bookmark').count(),
+      1,
+    );
+    assert.equal(
+      await page.locator('.quest-option[aria-pressed="false"] .quest-bookmark').count(),
+      0,
+    );
     const chapter = page.getByRole("combobox", { name: "クエストの章" });
     assert.equal(await chapter.inputValue(), "two");
     assert.deepEqual(
@@ -205,7 +221,9 @@ try {
     assert.ok(
       cards.every(
         (card, i) =>
-          card.x === cards[0].x && (!i || card.y >= cards[i - 1].y + cards[i - 1].height),
+          card.height >= 64 &&
+          card.x === cards[0].x &&
+          (!i || card.y >= cards[i - 1].y + cards[i - 1].height),
       ),
     );
     assert.equal(await page.locator(".quest-clear-badge").count(), 9);

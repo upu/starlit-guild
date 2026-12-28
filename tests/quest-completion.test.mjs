@@ -34,7 +34,8 @@ function harness(state, ready = true) {
         ],
       },
       "react/jsx-runtime": jsxRuntime,
-      "lucide-react": { BadgeCheck: "badge", ChevronRight: "arrow" },
+      "lucide-react": { ChevronRight: "arrow" },
+      "./journey-light": { JourneyLight: "journey-light" },
       "./story-scenes": { StoryReader: "story-reader" },
       "./story-heading": { StoryHeading: "story-heading" },
       "./use-story-advance": {
@@ -93,6 +94,7 @@ test("arrival shows a clear card first and reading starts only after pressing it
     h = harness(state),
     gold = state.gold;
   assert.ok(h.get("button"));
+  assert.ok(h.get("journey-light"));
   assert.equal(h.get("story-reader"), undefined);
   assert.equal(h.reads(), 0);
   h.get("Dialog").props.onOpenChange(false);
